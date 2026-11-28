@@ -14,6 +14,7 @@ import com.yasliks.easy_hiddify_vpn.utils.hasVpnStartPermissions
 import com.yasliks.easy_hiddify_vpn.vm.ImportViewModel
 import com.yasliks.easy_hiddify_vpn.vm.MainViewModel
 import com.yasliks.hiddify_library_lib.EasyHiddify
+import com.yasliks.hiddify_library_lib.prefs.HiddifyPrefs
 import dagger.hilt.android.AndroidEntryPoint
 import javax.inject.Inject
 
@@ -37,7 +38,9 @@ class MainActivity : ComponentActivity() {
 
         if (savedInstanceState == null) {
             handleIntent(intent = intent)
-            if (intent?.action != Intent.ACTION_VIEW) {
+            if (intent?.action != Intent.ACTION_VIEW &&
+                intent?.getBooleanExtra(HiddifyPrefs.EXTRA_OPENED_FROM_VPN_NOTIFICATION, false) != true
+            ) {
                 mainViewModel.checkAutoStart(
                     hiddify = hiddify,
                     hasPermissions = hasVpnStartPermissions(),
