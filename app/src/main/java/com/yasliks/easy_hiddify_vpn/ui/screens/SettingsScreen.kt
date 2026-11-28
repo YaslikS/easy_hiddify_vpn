@@ -8,6 +8,7 @@ import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.foundation.text.selection.SelectionContainer
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowForward
 import androidx.compose.material3.*
@@ -29,6 +30,10 @@ import com.yasliks.easy_hiddify_vpn.ui.components.base.ScreenWrapper
 import com.yasliks.easy_hiddify_vpn.ui.components.base.TopBar
 import com.yasliks.easy_hiddify_vpn.ui.components.common.BaseHorizontalDivider
 import com.yasliks.easy_hiddify_vpn.vm.SettingsViewModel
+import com.yasliks.hiddify_library_lib.model.LanProxyCredentials
+import com.yasliks.hiddify_library_lib.utils.HiddifySettingsUtils
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.launch
 
 private val MTU_RANGE = 576..9000
 
@@ -228,6 +233,9 @@ private fun SettingsListContent(
                     checked = enableLocalProxy,
                     onCheckedChange = viewModel::setEnableLocalProxy,
                 )
+                if (enableLocalProxy) {
+                    LanProxyCredentialsSection(settings = hSettings)
+                }
             }
         }
 
@@ -251,6 +259,60 @@ private fun SettingsListContent(
                 },
                 logLevel = logLevel,
                 onLogLevelChange = viewModel::setLogLevel,
+            )
+        }
+    }
+}
+
+@Composable
+private fun LanProxyCredentialsSection(settings: HiddifySettingsUtils) {
+    val scope = rememberCoroutineScope()
+    var credentials by remember { mutableStateOf<LanProxyCredentials?>(null) }
+    var loading by remember { mutableStateOf(false) }
+    var failed by remember { mutableStateOf(false) }
+
+    Column(modifier = Modifier.padding(horizontal = 16.dp)) {
+        TextButton(
+            enabled = !loading,
+            onClick = {
+                if (credentials != null) {
+                    credentials = null
+                } else {
+                    scope.launch {
+                        loading = true
+                        failed = false
+                        try {
+                            credentials = settings.getLanProxyCredentials()
+                        } catch (cancelled: CancellationException) {
+                            throw cancelled
+                        } catch (_: Exception) {
+                            failed = true
+                        } finally {
+                            loading = false
+                        }
+                    }
+                }
+            },
+        ) {
+            Text(text = stringResource(id = if (credentials == null) {
+                R.string.lan_proxy_show_credentials
+            } else {
+                R.string.lan_proxy_hide_credentials
+            }))
+        }
+        credentials?.let {
+            SelectionContainer {
+                Text(
+                    text = stringResource(R.string.lan_proxy_credentials, it.username, it.password),
+                    modifier = Modifier.padding(bottom = 12.dp),
+                )
+            }
+        }
+        if (failed) {
+            Text(
+                text = stringResource(id = R.string.lan_proxy_credentials_failed),
+                color = MaterialTheme.colorScheme.error,
+                modifier = Modifier.padding(bottom = 12.dp),
             )
         }
     }

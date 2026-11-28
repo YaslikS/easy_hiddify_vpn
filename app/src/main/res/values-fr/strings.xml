@@ -148,4 +148,17 @@
     <string name="import_error">Échec de l’importation. Vérifiez le lien ou la liste des serveurs, puis réessayez.</string>
     <string name="import_preview">Aperçu</string>
     <string name="import_close">Fermer</string>
+    <string name="vpn_no_selected_apps">Sélectionnez au moins une application pour utiliser le VPN.</string>
+    <string name="vpn_connecting">Connexion…</string>
+    <string name="vpn_disconnecting">Déconnexion…</string>
+    <string name="vpn_connection_failed">Échec de l’opération VPN</string>
+    <string name="lan_proxy_show_credentials">Afficher les identifiants du proxy</string>
+    <string name="lan_proxy_hide_credentials">Masquer les identifiants du proxy</string>
+    <string name="lan_proxy_credentials">Identifiant : %1$s\nMot de passe : %2$s</string>
+    <string name="lan_proxy_credentials_failed">Impossible de charger les identifiants du proxy.</string>
+    <string name="cd_filter_apps">Filtrer les applications</string>
+    <string name="cd_select_all_apps">Sélectionner toutes les applications pour le VPN</string>
+    <string name="cd_deselect_all_apps">Désélectionner toutes les applications pour le VPN</string>
+    <string name="cd_clear_app_search">Effacer la recherche d’applications</string>
+    <string name="cd_paste_config">Coller la configuration du serveur</string>
 </resources>

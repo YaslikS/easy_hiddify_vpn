@@ -6,6 +6,7 @@ import androidx.lifecycle.viewModelScope
 import com.yas.database.data.ServerDTO
 import com.yas.database.repo.ServerRepo
 import com.yasliks.database.data.SettingsData
+import com.yasliks.easy_hiddify_vpn.data.ServerEditorState
 import com.yasliks.easy_hiddify_vpn.utils.LatencyStatus
 import com.yasliks.easy_hiddify_vpn.utils.withToggledServerGroup
 import com.yasliks.hiddify_library_lib.EasyHiddify
@@ -22,6 +23,7 @@ import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
+import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import javax.inject.Inject
 
@@ -66,6 +68,8 @@ class ServerViewModel @Inject constructor(
     private val _pingingServerIds = MutableStateFlow<PersistentSet<Int>>(persistentSetOf())
     val pingingServerIds = _pingingServerIds.asStateFlow()
     private var pingJob: Job? = null
+    private val _editor = MutableStateFlow<ServerEditorState?>(null)
+    internal val editor = _editor.asStateFlow()
 
     fun setLastServerId(id: Int) {
         viewModelScope.launch {
@@ -85,33 +89,51 @@ class ServerViewModel @Inject constructor(
         }
     }
 
-    suspend fun getAllServers(): List<ServerDTO> {
-        return serverRepo.getAll()
+    suspend fun getServer(id: Int): ServerDTO? = serverRepo.getServer(id = id)
+
+    fun openEditor(server: ServerDTO? = null) {
+        _editor.value = ServerEditorState(
+            serverId = server?.id,
+            name = server?.name.orEmpty(),
+            config = server?.config.orEmpty(),
+        )
     }
 
-    fun insert(
-        config: String,
-        name: String,
-    ) {
+    fun changeEditorName(name: String) {
+        _editor.update { it?.copy(name = name) }
+    }
+
+    fun changeEditorConfig(config: String) {
+        _editor.update { it?.copy(config = config) }
+    }
+
+    fun closeEditor() {
+        _editor.value = null
+    }
+
+    fun saveEditor() {
+        val draft = _editor.value ?: return
+        if (draft.name.isBlank() || draft.config.isBlank()) return
+        closeEditor()
         viewModelScope.launch {
-            serverRepo.insert(
-                data = ServerDTO(
-                    config = config,
-                    name = name,
-                ),
-            )
+            if (draft.serverId == null) {
+                serverRepo.insert(data = ServerDTO(
+                    config = draft.config.trim(),
+                    name = draft.name.trim(),
+                ))
+            } else {
+                serverRepo.updateServerDetails(
+                    id = draft.serverId,
+                    name = draft.name.trim(),
+                    config = draft.config.trim(),
+                )
+            }
         }
     }
 
     fun insert(servers: List<ServerDTO>) {
         viewModelScope.launch {
             serverRepo.insert(items = servers)
-        }
-    }
-
-    fun update(server: ServerDTO) {
-        viewModelScope.launch {
-            serverRepo.insert(data = server)
         }
     }
 

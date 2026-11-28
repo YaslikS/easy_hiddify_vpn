@@ -48,8 +48,9 @@ class QuickConnectActivity : ComponentActivity() {
     }
 
     private suspend fun toggleVpn() {
+        if (hiddify.state.connectionState.value.isTransitioning) return
         if (hiddify.state.connected.value) {
-            hiddify.stopVpn()
+            vpnStarter.stopVpn(hiddify = hiddify)
             return
         }
         if (!hasVpnStartPermissions()) {
@@ -60,8 +61,8 @@ class QuickConnectActivity : ComponentActivity() {
             hiddify = hiddify,
             disconnectText = getString(R.string.push_button_text),
         )) {
-            StartVpnResult.Started -> Unit
             StartVpnResult.NoServers -> openMainActivity(extra = AppPrefs.EMPTY_SERVER_DIALOG)
+            else -> Unit
         }
     }
 

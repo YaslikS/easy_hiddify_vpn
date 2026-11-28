@@ -30,10 +30,12 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.yasliks.easy_hiddify_vpn.R
+import com.yasliks.hiddify_library_lib.model.VpnConnectionState
 
 @Composable
 internal fun VpnControlPanel(
     isConnected: Boolean,
+    connectionState: VpnConnectionState,
     serverName: String?,
     onToggle: () -> Unit,
     onButtonPositioned: (Offset) -> Unit,
@@ -62,6 +64,7 @@ internal fun VpnControlPanel(
                 details = { compact ->
                     VpnConnectionDetails(
                         isConnected = isConnected,
+                        connectionState = connectionState,
                         serverName = serverName,
                         centered = compact,
                     )
@@ -69,6 +72,7 @@ internal fun VpnControlPanel(
                 control = {
                     VpnButton(
                         isConnected = isConnected,
+                        isTransitioning = connectionState.isTransitioning,
                         onClick = onToggle,
                         modifier = Modifier.onGloballyPositioned { coordinates ->
                             onButtonPositioned(
@@ -114,6 +118,7 @@ private fun VpnControlLayout(
 @Composable
 private fun VpnConnectionDetails(
     isConnected: Boolean,
+    connectionState: VpnConnectionState,
     serverName: String?,
     centered: Boolean,
 ) {
@@ -140,7 +145,13 @@ private fun VpnConnectionDetails(
                 ),
             )
             Text(
-                text = stringResource(id = if (isConnected) R.string.status_secure else R.string.status_ready),
+                text = stringResource(id = when (connectionState) {
+                    VpnConnectionState.CONNECTING -> R.string.vpn_connecting
+                    VpnConnectionState.DISCONNECTING -> R.string.vpn_disconnecting
+                    VpnConnectionState.FAILED -> R.string.vpn_connection_failed
+                    VpnConnectionState.CONNECTED -> R.string.status_secure
+                    VpnConnectionState.DISCONNECTED -> R.string.status_ready
+                }),
                 style = MaterialTheme.typography.labelSmall,
                 color = if (isConnected) Color.White else colors.onSurfaceVariant,
                 maxLines = 3,

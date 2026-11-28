@@ -42,6 +42,7 @@ fun AppsScreen(
     appsViewModel: AppsViewModel,
 ) {
     val isConnected by hiddify.state.connected.collectAsStateWithLifecycle()
+    val connectionState by hiddify.state.connectionState.collectAsStateWithLifecycle()
     val apps by appsViewModel.apps.collectAsStateWithLifecycle()
     val searchAppsStr by appsViewModel.searchAppsStr.collectAsStateWithLifecycle()
     val appsFilter by appsViewModel.appsFilter.collectAsStateWithLifecycle()
@@ -55,7 +56,7 @@ fun AppsScreen(
         showTopBar = !isLandscape,
         actions = {
             AppsTopBarActions(
-                isConnected = isConnected,
+                isConnected = isConnected || connectionState.isTransitioning,
                 isAllSelected = isAllSelected,
                 appsFilter = appsFilter,
                 onFilterChange = appsViewModel::changeAppsFilter,
@@ -74,7 +75,7 @@ fun AppsScreen(
                         title = stringResource(R.string.tunneling),
                         actions = {
                             AppsTopBarActions(
-                                isConnected = isConnected,
+                                isConnected = isConnected || connectionState.isTransitioning,
                                 isAllSelected = isAllSelected,
                                 appsFilter = appsFilter,
                                 onFilterChange = appsViewModel::changeAppsFilter,
@@ -91,7 +92,7 @@ fun AppsScreen(
 
                 AppsList(
                     apps = apps,
-                    isConnected = isConnected,
+                    isConnected = isConnected || connectionState.isTransitioning,
                     onAppClick = appsViewModel::changeStateApp,
                     modifier = Modifier
                         .weight(.6f)
@@ -107,7 +108,7 @@ fun AppsScreen(
                 )
                 AppsList(
                     apps = apps,
-                    isConnected = isConnected,
+                    isConnected = isConnected || connectionState.isTransitioning,
                     onAppClick = appsViewModel::changeStateApp,
                     modifier = Modifier.weight(1f, fill = false)
                 )
@@ -130,7 +131,7 @@ private fun AppsTopBarActions(
         IconButton(onClick = { showFilterMenu = true }) {
             Icon(
                 imageVector = Icons.Default.FilterList,
-                contentDescription = null,
+                contentDescription = stringResource(id = R.string.cd_filter_apps),
                 tint = if (appsFilter != AppsFilter.ALL) {
                     MaterialTheme.colorScheme.primary
                 } else {
@@ -192,7 +193,9 @@ private fun AppsTopBarActions(
             } else {
                 Icons.Default.ClearAll
             },
-            contentDescription = null,
+            contentDescription = stringResource(
+                id = if (isAllSelected) R.string.cd_deselect_all_apps else R.string.cd_select_all_apps,
+            ),
         )
     }
 }
@@ -218,7 +221,10 @@ private fun AppsSearchField(
         trailingIcon = {
             if (searchQuery.isNotEmpty()) {
                 IconButton(onClick = { onQueryChange("") }) {
-                    Icon(Icons.Default.Close, null)
+                    Icon(
+                        imageVector = Icons.Default.Close,
+                        contentDescription = stringResource(id = R.string.cd_clear_app_search),
+                    )
                 }
             }
         },

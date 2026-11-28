@@ -30,9 +30,10 @@ class WidgetActionReceiver : BroadcastReceiver() {
 
     override fun onReceive(context: Context, intent: Intent) {
         if (intent.action != AppPrefs.RECEIVER_TOGGLE_VPN) return
+        if (hiddify.state.connectionState.value.isTransitioning) return
 
         if (hiddify.state.connected.value) {
-            hiddify.stopVpn()
+            vpnStarter.stopVpn(hiddify = hiddify)
             return
         }
 

@@ -66,6 +66,7 @@ class VpnLargeWidgetProvider : AppWidgetProvider() {
             }
 
             HiddifyPrefs.ACTION_VPN_TRAFFIC -> {
+                if (!hiddify.state.connected.value) return
                 val downSpeed = intent.getLongExtra(
                     /* name = */ HiddifyPrefs.EXTRA_DOWNLINK_SPEED,
                     /* defaultValue = */ 0L,

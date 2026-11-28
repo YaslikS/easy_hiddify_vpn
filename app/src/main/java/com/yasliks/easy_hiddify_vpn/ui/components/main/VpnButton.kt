@@ -14,6 +14,7 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.PowerSettingsNew
 import androidx.compose.material3.Icon
+import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.derivedStateOf
@@ -31,6 +32,7 @@ import com.yasliks.easy_hiddify_vpn.R
 @Composable
 fun VpnButton(
     isConnected: Boolean,
+    isTransitioning: Boolean,
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
@@ -110,14 +112,24 @@ fun VpnButton(
                 .size(84.dp)
                 .clip(CircleShape)
                 .background(animatedColor)
-                .clickable { onClick() },
+                .clickable(
+                    enabled = !isTransitioning,
+                    onClick = onClick,
+                ),
         ) {
-            Icon(
-                imageVector = Icons.Rounded.PowerSettingsNew,
-                contentDescription = stringResource(R.string.cd_power),
-                tint = iconColor,
-                modifier = Modifier.size(42.dp),
-            )
+            if (isTransitioning) {
+                CircularProgressIndicator(
+                    modifier = Modifier.size(36.dp),
+                    color = iconColor,
+                )
+            } else {
+                Icon(
+                    imageVector = Icons.Rounded.PowerSettingsNew,
+                    contentDescription = stringResource(R.string.cd_power),
+                    tint = iconColor,
+                    modifier = Modifier.size(42.dp),
+                )
+            }
         }
     }
 }

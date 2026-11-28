@@ -12,6 +12,7 @@ import com.yasliks.easy_hiddify_vpn.utils.StartVpnResult
 import com.yasliks.easy_hiddify_vpn.utils.VpnStarter
 import com.yasliks.easy_hiddify_vpn.utils.hasVpnStartPermissions
 import com.yasliks.hiddify_library_lib.EasyHiddify
+import com.yasliks.hiddify_library_lib.model.VpnConnectionState
 import dagger.hilt.android.AndroidEntryPoint
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -38,8 +39,11 @@ class VpnTileService : TileService() {
         super.onStartListening()
         stateJob?.cancel()
         stateJob = serviceScope.launch {
-            hiddify.state.connected.collect { isConnected ->
-                updateTileState(isConnected)
+            hiddify.state.connectionState.collect { state ->
+                updateTileState(
+                    connectionState = state,
+                    isConnected = hiddify.state.connected.value,
+                )
             }
         }
     }
@@ -54,9 +58,21 @@ class VpnTileService : TileService() {
         serviceScope.cancel()
     }
 
-    private fun updateTileState(isConnected: Boolean) {
+    private fun updateTileState(
+        connectionState: VpnConnectionState,
+        isConnected: Boolean,
+    ) {
         val tile = qsTile ?: return
-        if (isConnected) {
+        if (connectionState.isTransitioning) {
+            val label = if (connectionState == VpnConnectionState.CONNECTING) {
+                R.string.vpn_connecting
+            } else {
+                R.string.vpn_disconnecting
+            }
+            tile.state = Tile.STATE_UNAVAILABLE
+            tile.label = getString(label)
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) tile.subtitle = null
+        } else if (isConnected) {
             tile.state = Tile.STATE_ACTIVE
             tile.label = getString(R.string.tile_vpn_on)
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
@@ -100,16 +116,16 @@ class VpnTileService : TileService() {
 
     override fun onClick() {
         super.onClick()
+        if (hiddify.state.connectionState.value.isTransitioning) return
         val isConnected = hiddify.state.connected.value
 
         if (isConnected) {
-            hiddify.stopVpn()
+            vpnStarter.stopVpn(hiddify = hiddify)
         } else {
             if (!hasVpnStartPermissions()) {
                 serviceScope.launch {
                     openMainActivity(reason = AppPrefs.PERMISSION)
                 }
-                updateTileState(false)
                 return
             }
 

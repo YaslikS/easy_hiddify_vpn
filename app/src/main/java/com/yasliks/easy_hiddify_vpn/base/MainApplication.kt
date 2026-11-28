@@ -2,7 +2,12 @@ package com.yasliks.easy_hiddify_vpn.base
 
 import android.app.Application
 import android.content.Context
+import android.app.ActivityManager
+import android.os.Build
+import android.os.Process
+import androidx.core.content.getSystemService
 import com.yasliks.easy_hiddify_vpn.utils.InstalledAppsSync
+import dagger.Lazy
 import com.yasliks.hiddify_library_lib.EasyHiddify
 import dagger.hilt.android.HiltAndroidApp
 import javax.inject.Inject
@@ -11,7 +16,7 @@ import javax.inject.Inject
 class MainApplication : Application() {
 
     @Inject
-    lateinit var installedApps: InstalledAppsSync
+    lateinit var installedApps: Lazy<InstalledAppsSync>
 
     override fun attachBaseContext(base: Context?) {
         super.attachBaseContext(base)
@@ -22,6 +27,14 @@ class MainApplication : Application() {
         super.onCreate()
 
         EasyHiddify.init(this)
+        val processName = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
+            getProcessName()
+        } else {
+            getSystemService<ActivityManager>()?.runningAppProcesses
+                ?.firstOrNull { it.pid == Process.myPid() }
+                ?.processName
+        }
+        if (processName == packageName) installedApps.get()
     }
 
     companion object {

@@ -148,4 +148,17 @@
     <string name="import_error">导入失败。请检查链接或服务器列表后重试。</string>
     <string name="import_preview">预览</string>
     <string name="import_close">关闭</string>
+    <string name="vpn_no_selected_apps">请至少选择一个使用 VPN 的应用。</string>
+    <string name="vpn_connecting">正在连接…</string>
+    <string name="vpn_disconnecting">正在断开…</string>
+    <string name="vpn_connection_failed">VPN 操作失败</string>
+    <string name="lan_proxy_show_credentials">显示代理凭据</string>
+    <string name="lan_proxy_hide_credentials">隐藏代理凭据</string>
+    <string name="lan_proxy_credentials">用户名：%1$s\n密码：%2$s</string>
+    <string name="lan_proxy_credentials_failed">无法加载代理凭据。</string>
+    <string name="cd_filter_apps">筛选应用</string>
+    <string name="cd_select_all_apps">选择所有应用使用 VPN</string>
+    <string name="cd_deselect_all_apps">取消选择所有使用 VPN 的应用</string>
+    <string name="cd_clear_app_search">清除应用搜索</string>
+    <string name="cd_paste_config">粘贴服务器配置</string>
 </resources>

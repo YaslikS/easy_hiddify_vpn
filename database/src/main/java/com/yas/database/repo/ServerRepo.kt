@@ -30,6 +30,8 @@ class ServerRepo private constructor(private val dao: ServerDao) : ServerDao {
         return dao.getAll()
     }
 
+    override suspend fun getServer(id: Int): ServerDTO? = dao.getServer(id = id)
+
     override suspend fun insert(data: ServerDTO) {
         dao.insert(data)
     }
@@ -37,6 +39,16 @@ class ServerRepo private constructor(private val dao: ServerDao) : ServerDao {
     override suspend fun insert(items: List<ServerDTO>) {
         dao.insert(items)
     }
+
+    override suspend fun updateServerDetails(
+        id: Int,
+        name: String,
+        config: String,
+    ) = dao.updateServerDetails(
+        id = id,
+        name = name,
+        config = config,
+    )
 
     override suspend fun removeAll() {
         dao.removeAll()

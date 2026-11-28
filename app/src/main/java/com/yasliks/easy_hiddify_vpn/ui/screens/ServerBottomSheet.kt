@@ -22,12 +22,8 @@ import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
-import androidx.compose.runtime.saveable.rememberSaveable
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalClipboard
 import androidx.compose.ui.platform.LocalConfiguration
@@ -35,16 +31,18 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
-import com.yas.database.data.ServerDTO
 import com.yasliks.easy_hiddify_vpn.R
+import com.yasliks.easy_hiddify_vpn.data.ServerEditorState
 import kotlinx.coroutines.launch
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun ServerBottomSheet(
-    serverToEdit: ServerDTO? = null,
+internal fun ServerBottomSheet(
+    draft: ServerEditorState,
+    onNameChange: (String) -> Unit,
+    onConfigChange: (String) -> Unit,
     onDismiss: () -> Unit,
-    onSave: (name: String, config: String) -> Unit,
+    onSave: () -> Unit,
 ) {
     val context = LocalContext.current
     val clipboard = LocalClipboard.current
@@ -52,22 +50,15 @@ fun ServerBottomSheet(
     val configuration = LocalConfiguration.current
     val isLandscape = configuration.orientation == Configuration.ORIENTATION_LANDSCAPE
 
-    var serverName by rememberSaveable(serverToEdit?.id) {
-        mutableStateOf(serverToEdit?.name ?: "")
-    }
-    var serverConfig by rememberSaveable(serverToEdit?.id) {
-        mutableStateOf(serverToEdit?.config ?: "")
-    }
-    val pasteConfig: () -> Unit = remember(clipboard, scope, context, serverToEdit?.id) {
+    val pasteConfig: () -> Unit = remember(clipboard, scope, context, onConfigChange) {
         {
             scope.launch {
                 val clipText = clipboard.getClipEntry()?.clipData?.getItemAt(0)?.coerceToText(context)
-                if (!clipText.isNullOrBlank()) serverConfig = clipText.toString()
+                if (!clipText.isNullOrBlank()) onConfigChange(clipText.toString())
             }
         }
     }
 
-    val isSaveEnabled = serverName.isNotBlank() && serverConfig.isNotBlank()
     val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
 
     ModalBottomSheet(
@@ -84,8 +75,8 @@ fun ServerBottomSheet(
             verticalArrangement = Arrangement.spacedBy(12.dp)
         ) {
             Text(
-                text = if (serverToEdit != null) stringResource(R.string.edit_server) else stringResource(
-                    R.string.add_server
+                text = stringResource(
+                    id = if (draft.serverIdNotNull != 0) R.string.edit_server else R.string.add_server,
                 ),
                 style = MaterialTheme.typography.titleLarge,
                 fontWeight = FontWeight.Bold
@@ -97,16 +88,16 @@ fun ServerBottomSheet(
                     horizontalArrangement = Arrangement.spacedBy(12.dp)
                 ) {
                     OutlinedTextField(
-                        value = serverName,
-                        onValueChange = { serverName = it },
+                        value = draft.name,
+                        onValueChange = onNameChange,
                         label = { Text(stringResource(R.string.server_name)) },
                         modifier = Modifier.weight(1f),
                         singleLine = true
                     )
 
                     OutlinedTextField(
-                        value = serverConfig,
-                        onValueChange = { serverConfig = it },
+                        value = draft.config,
+                        onValueChange = onConfigChange,
                         label = { Text(stringResource(R.string.config)) },
                         modifier = Modifier.weight(1f),
                         maxLines = 2,
@@ -116,7 +107,7 @@ fun ServerBottomSheet(
                             ) {
                                 Icon(
                                     imageVector = Icons.Default.ContentPaste,
-                                    contentDescription = null
+                                    contentDescription = stringResource(id = R.string.cd_paste_config),
                                 )
                             }
                         }
@@ -124,16 +115,16 @@ fun ServerBottomSheet(
                 }
             } else {
                 OutlinedTextField(
-                    value = serverName,
-                    onValueChange = { serverName = it },
+                    value = draft.name,
+                    onValueChange = onNameChange,
                     label = { Text(stringResource(R.string.server_name)) },
                     modifier = Modifier.fillMaxWidth(),
                     singleLine = true
                 )
 
                 OutlinedTextField(
-                    value = serverConfig,
-                    onValueChange = { serverConfig = it },
+                    value = draft.config,
+                    onValueChange = onConfigChange,
                     label = { Text(stringResource(R.string.config)) },
                     modifier = Modifier.fillMaxWidth(),
                     maxLines = 3,
@@ -143,7 +134,7 @@ fun ServerBottomSheet(
                         ) {
                             Icon(
                                 imageVector = Icons.Default.ContentPaste,
-                                contentDescription = null
+                                contentDescription = stringResource(id = R.string.cd_paste_config),
                             )
                         }
                     }
@@ -151,18 +142,16 @@ fun ServerBottomSheet(
             }
 
             DebugServerPresets { name, config ->
-                if (serverName.isBlank()) serverName = name
-                serverConfig = config
+                if (draft.name.isBlank()) onNameChange(name)
+                onConfigChange(config)
             }
 
             Button(
                 modifier = Modifier
                     .fillMaxWidth()
                     .height(48.dp),
-                enabled = isSaveEnabled,
-                onClick = {
-                    onSave(serverName.trim(), serverConfig.trim())
-                }
+                enabled = draft.name.isNotBlank() && draft.config.isNotBlank(),
+                onClick = onSave,
             ) {
                 Text(stringResource(R.string.save))
             }

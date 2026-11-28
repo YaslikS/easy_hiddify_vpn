@@ -16,6 +16,9 @@ interface ServerDao {
     @Query("SELECT * FROM server")
     suspend fun getAll(): List<ServerDTO>
 
+    @Query("SELECT * FROM server WHERE id = :id")
+    suspend fun getServer(id: Int): ServerDTO?
+
     @Query("SELECT * FROM server")
     fun getAllFlow(): Flow<List<ServerDTO>>
 
@@ -24,6 +27,19 @@ interface ServerDao {
 
     @Insert(onConflict = OnConflictStrategy.REPLACE)
     suspend fun insert(items: List<ServerDTO>)
+
+    @Query(
+        """
+        UPDATE server
+        SET name = :name, pingMs = CASE WHEN config = :config THEN pingMs ELSE -1 END, config = :config
+        WHERE id = :id
+        """
+    )
+    suspend fun updateServerDetails(
+        id: Int,
+        name: String,
+        config: String,
+    )
 
     @Delete
     suspend fun remove(data: ServerDTO)

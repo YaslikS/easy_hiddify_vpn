@@ -158,4 +158,17 @@
     <string name="import_error">Import failed. Check the URL or server list and try again.</string>
     <string name="import_preview">Preview</string>
     <string name="import_close">Close</string>
+    <string name="vpn_no_selected_apps">Select at least one app to use the VPN.</string>
+    <string name="vpn_connecting">Connecting…</string>
+    <string name="vpn_disconnecting">Disconnecting…</string>
+    <string name="vpn_connection_failed">VPN operation failed</string>
+    <string name="lan_proxy_show_credentials">Show proxy credentials</string>
+    <string name="lan_proxy_hide_credentials">Hide proxy credentials</string>
+    <string name="lan_proxy_credentials">Username: %1$s\nPassword: %2$s</string>
+    <string name="lan_proxy_credentials_failed">Could not load proxy credentials.</string>
+    <string name="cd_filter_apps">Filter apps</string>
+    <string name="cd_select_all_apps">Select all apps for VPN</string>
+    <string name="cd_deselect_all_apps">Deselect all apps for VPN</string>
+    <string name="cd_clear_app_search">Clear app search</string>
+    <string name="cd_paste_config">Paste server configuration</string>
 </resources>

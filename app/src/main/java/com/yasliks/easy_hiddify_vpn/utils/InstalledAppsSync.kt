@@ -83,7 +83,9 @@ class InstalledAppsSync @Inject constructor(
     suspend fun selectedPackages(): List<String> {
         awaitInitialSync()
         return appsMutex.withLock {
-            appsRepo.getAll().filter { it.isSelected }.map { it.packageName }
+            appsRepo.getAll()
+                .filter { it.isSelected && it.packageName != context.packageName }
+                .map { it.packageName }
         }
     }
 
@@ -123,7 +125,9 @@ class InstalledAppsSync @Inject constructor(
             packageManager.getInstalledApplications(PackageManager.GET_META_DATA)
         }
 
-        val installedApps = appsList.filterNot { it.packageName.equals(other = "filled", ignoreCase = true) }
+        val installedApps = appsList.filterNot {
+            it.packageName == context.packageName || it.packageName.equals(other = "filled", ignoreCase = true)
+        }
         val installedPackages = installedApps.mapTo(HashSet()) { it.packageName }
         val iconDirectory = File(context.filesDir, "app_icons")
         val changedApps = installedApps.mapNotNull { appInfo ->

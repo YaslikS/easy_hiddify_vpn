@@ -1,10 +1,18 @@
 package com.yasliks.easy_hiddify_vpn.utils
 
+import android.content.Context
+import android.widget.Toast
 import androidx.datastore.core.DataStore
 import com.yas.database.repo.ServerRepo
 import com.yasliks.database.data.SettingsData
+import com.yasliks.easy_hiddify_vpn.R
 import com.yasliks.hiddify_library_lib.EasyHiddify
+import dagger.hilt.android.qualifiers.ApplicationContext
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.withContext
 import javax.inject.Inject
 import javax.inject.Singleton
 
@@ -13,9 +21,15 @@ import javax.inject.Singleton
  */
 sealed interface StartVpnResult {
 
-    data object Started : StartVpnResult
+    data object Requested : StartVpnResult
 
     data object NoServers : StartVpnResult
+
+    data object NoSelectedApps : StartVpnResult
+
+    data object Busy : StartVpnResult
+
+    data object Failed : StartVpnResult
 }
 
 /**
@@ -27,10 +41,12 @@ sealed interface StartVpnResult {
  */
 @Singleton
 class VpnStarter @Inject constructor(
+    @param:ApplicationContext private val context: Context,
     private val serverRepo: ServerRepo,
     private val installedApps: InstalledAppsSync,
     private val settings: DataStore<SettingsData>,
 ) {
+    private val startLock = Mutex()
 
     /**
      * Starts the VPN with the given server config.
@@ -42,15 +58,47 @@ class VpnStarter @Inject constructor(
         serverId: Int,
         disconnectText: String,
     ): StartVpnResult {
-        hiddify.startVpn(
-            configStr = config,
-            serverName = serverName,
-            serverId = serverId,
-            appsList = installedApps.selectedPackages(),
-            isEnabledApps = true,
-            disconnectText = disconnectText,
-        )
-        return StartVpnResult.Started
+        if (!startLock.tryLock()) return StartVpnResult.Busy
+        try {
+            if (hiddify.state.connectionState.value.isTransitioning) return StartVpnResult.Busy
+            val selectedPackages = installedApps.selectedPackages()
+            if (selectedPackages.isEmpty()) {
+                withContext(context = Dispatchers.Main) {
+                    Toast.makeText(context, R.string.vpn_no_selected_apps, Toast.LENGTH_SHORT).show()
+                }
+                return StartVpnResult.NoSelectedApps
+            }
+            return try {
+                withContext(context = Dispatchers.IO) {
+                    if (hiddify.state.connectionState.value.isTransitioning) {
+                        return@withContext StartVpnResult.Busy
+                    }
+                    hiddify.startVpn(
+                        configStr = config,
+                        serverName = serverName,
+                        serverId = serverId,
+                        appsList = selectedPackages,
+                        isEnabledApps = true,
+                        disconnectText = disconnectText,
+                    )
+                    StartVpnResult.Requested
+                }
+            } catch (cancelled: CancellationException) {
+                throw cancelled
+            } catch (_: RuntimeException) {
+                StartVpnResult.Failed
+            }
+        } finally {
+            startLock.unlock()
+        }
+    }
+
+    fun stopVpn(hiddify: EasyHiddify) {
+        try {
+            hiddify.stopVpn()
+        } catch (_: RuntimeException) {
+            // The SDK publishes a failed state before propagating a dispatch failure.
+        }
     }
 
     /**

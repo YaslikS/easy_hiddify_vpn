@@ -1,5 +1,13 @@
 import com.android.build.api.variant.impl.VariantOutputImpl
 import org.jetbrains.kotlin.gradle.dsl.JvmTarget
+import java.io.File
+import java.io.Serializable
+import java.io.StringReader
+import java.nio.channels.FileChannel
+import java.nio.file.AtomicMoveNotSupportedException
+import java.nio.file.Files
+import java.nio.file.StandardCopyOption
+import java.nio.file.StandardOpenOption
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Properties
@@ -9,6 +17,104 @@ plugins {
     alias(libs.plugins.kotlin.compose)
     alias(libs.plugins.ksp)
     alias(libs.plugins.androidHilt)
+}
+
+class SaveSignedReleaseVersion(
+    private val filePath: String,
+    private val previousCode: Int,
+    private val previousName: String,
+    private val previousFlavor: String,
+    private val newCode: Int,
+    private val newName: String,
+    private val newFlavor: String,
+) : Action<Task>, Serializable {
+    override fun execute(task: Task) {
+        val file = File(filePath)
+        val lockFile = File(file.parentFile, ".gradle/easy-vpn-version.lock")
+        lockFile.parentFile.mkdirs()
+        FileChannel.open(lockFile.toPath(), StandardOpenOption.CREATE, StandardOpenOption.WRITE).use { channel ->
+            channel.lock().use {
+                val current = Properties().apply { file.inputStream().use(::load) }
+                if (current.getProperty("VERSION_CODE") != previousCode.toString() ||
+                    current.getProperty("VERSION_NAME") != previousName ||
+                    current.getProperty("LAST_FLAVOR") != previousFlavor
+                ) {
+                    throw GradleException("The release version changed during this build. Run the signed build again.")
+                }
+
+                val temporary = Files.createTempFile(file.parentFile.toPath(), ".easy-vpn-version-", ".tmp")
+                try {
+                    Files.writeString(
+                        temporary,
+                        "VERSION_CODE=$newCode\nVERSION_NAME=$newName\nLAST_FLAVOR=$newFlavor\n",
+                    )
+                    try {
+                        Files.move(
+                            temporary,
+                            file.toPath(),
+                            StandardCopyOption.ATOMIC_MOVE,
+                            StandardCopyOption.REPLACE_EXISTING,
+                        )
+                    } catch (_: AtomicMoveNotSupportedException) {
+                        Files.move(temporary, file.toPath(), StandardCopyOption.REPLACE_EXISTING)
+                    }
+                } finally {
+                    Files.deleteIfExists(temporary)
+                }
+                task.logger.lifecycle("Signed release version: $newName ($newCode)")
+            }
+        }
+    }
+}
+
+val versionFile = rootProject.layout.projectDirectory.file("version.properties")
+val versionProperties = Properties().apply {
+    load(StringReader(providers.fileContents(versionFile).asText.get()))
+}
+val currentVersionCode = versionProperties.getProperty("VERSION_CODE")?.toIntOrNull()
+    ?.takeIf { it in 1..2_100_000_000 }
+    ?: error("VERSION_CODE in version.properties must be between 1 and 2100000000.")
+val currentVersionName = versionProperties.getProperty("VERSION_NAME")
+    ?: error("VERSION_NAME is missing from version.properties.")
+val versionParts = Regex("""(\d+)\.(\d+)\.(\d+)""").matchEntire(currentVersionName)
+    ?: error("VERSION_NAME in version.properties must use major.minor.patch.")
+val lastFlavor = versionProperties.getProperty("LAST_FLAVOR")
+    ?: error("LAST_FLAVOR is missing from version.properties.")
+check(lastFlavor in setOf("none", "dev", "prod")) {
+    "LAST_FLAVOR in version.properties must be none, dev, or prod."
+}
+
+val injectedProperties = gradle.startParameter.projectProperties.keys +
+    gradle.startParameter.systemPropertiesArgs.keys
+val signedByStudio = "android.injected.invoked.from.ide" in injectedProperties &&
+    injectedProperties.any { it.startsWith("android.injected.signing.") }
+val requestedTask = gradle.startParameter.taskNames.singleOrNull()?.removePrefix(":app:")
+val signedApkFlavor = if (signedByStudio) {
+    requestedTask?.let { Regex("""assemble(Dev|Prod)Release""").matchEntire(it) }
+        ?.groupValues?.get(1)?.lowercase()
+} else {
+    null
+}
+val signedProdBundle = signedByStudio && requestedTask == "bundleProdRelease"
+val incrementName = signedApkFlavor != null && (lastFlavor == "none" || lastFlavor == signedApkFlavor)
+val nextVersionCode = if (signedProdBundle) {
+    check(currentVersionCode < 2_100_000_000) { "VERSION_CODE has reached the Google Play limit." }
+    currentVersionCode + 1
+} else {
+    currentVersionCode
+}
+val nextVersionName = if (incrementName) {
+    val (major, minor, patch) = versionParts.destructured
+    val patchNumber = patch.toLongOrNull()?.takeIf { it < Long.MAX_VALUE }
+        ?: error("The patch version is too large to increment.")
+    "$major.$minor.${patchNumber + 1}"
+} else {
+    currentVersionName
+}
+val nextFlavor = when {
+    signedApkFlavor == null -> lastFlavor
+    incrementName -> signedApkFlavor
+    else -> "none"
 }
 
 // Release signing secrets live outside VCS: keystore.properties (gitignored)
@@ -52,8 +158,8 @@ android {
         applicationId = "com.yasliks.easy_hiddify_vpn"
         minSdk = 26
         targetSdk = 37
-        versionCode = 17
-        versionName = "2.2.7"
+        versionCode = nextVersionCode
+        versionName = nextVersionName
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
 
@@ -158,6 +264,23 @@ if (releasePackagingRequested && !releaseSigningAvailable) {
             "Create keystore.properties in the project root (see keystore.properties.example) " +
             "or set RELEASE_STORE_FILE, RELEASE_STORE_PASSWORD, RELEASE_KEY_ALIAS, RELEASE_KEY_PASSWORD.",
     )
+}
+
+if (signedApkFlavor != null || signedProdBundle) {
+    tasks.matching { it.name == requestedTask }.configureEach {
+        doLast(
+            "saveSignedReleaseVersion",
+            SaveSignedReleaseVersion(
+                filePath = versionFile.asFile.absolutePath,
+                previousCode = currentVersionCode,
+                previousName = currentVersionName,
+                previousFlavor = lastFlavor,
+                newCode = nextVersionCode,
+                newName = nextVersionName,
+                newFlavor = nextFlavor,
+            ),
+        )
+    }
 }
 
 kotlin {

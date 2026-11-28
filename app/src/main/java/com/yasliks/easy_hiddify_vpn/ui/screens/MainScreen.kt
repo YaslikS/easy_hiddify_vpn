@@ -75,6 +75,7 @@ import com.yasliks.easy_hiddify_vpn.ui.components.main.rememberSubscriptionTime
 import com.yasliks.easy_hiddify_vpn.vm.ServerViewModel
 import com.yasliks.easy_hiddify_vpn.utils.SubscriptionDownload
 import com.yasliks.hiddify_library_lib.EasyHiddify
+import com.yasliks.hiddify_library_lib.model.VpnConnectionState
 import kotlin.math.hypot
 import kotlinx.coroutines.launch
 import kotlinx.collections.immutable.ImmutableList
@@ -88,22 +89,21 @@ fun MainScreen(
     onImportClick: () -> Unit,
     onRefreshSubscription: (String) -> Unit,
     onDeleteSubscription: (String) -> Unit,
+    onStopVpn: () -> Unit,
     onStartServer: (config: String, serverName: String, serverId: Int) -> Unit,
 ) {
     val context = LocalContext.current
     val clipboard = LocalClipboard.current
     val scope = rememberCoroutineScope()
     val startServer by rememberUpdatedState(newValue = onStartServer)
+    val stopVpn by rememberUpdatedState(newValue = onStopVpn)
 
-    var pendingConfig by rememberSaveable { mutableStateOf<String?>(null) }
-    var pendingServerName by rememberSaveable { mutableStateOf("") }
     var pendingServerId by rememberSaveable { mutableStateOf<Int?>(null) }
     var activeServerId by rememberSaveable { mutableStateOf<Int?>(null) }
 
-    var showServerSheet by rememberSaveable { mutableStateOf(false) }
-    var serverToEdit by remember { mutableStateOf<ServerDTO?>(null) }
-
+    val editor by serverViewModel.editor.collectAsStateWithLifecycle()
     val isConnected by hiddify.state.connected.collectAsStateWithLifecycle()
+    val connectionState by hiddify.state.connectionState.collectAsStateWithLifecycle()
     val serviceActiveServerId by hiddify.state.activeServerId.collectAsStateWithLifecycle()
     val serviceActiveServerName by hiddify.state.activeServerName.collectAsStateWithLifecycle()
     val servers by serverViewModel.servers.collectAsStateWithLifecycle()
@@ -176,14 +176,20 @@ fun MainScreen(
         ?: effectiveSelectedId
     }
 
-    val startHiddify: () -> Unit = remember {
+    val startHiddify: () -> Unit = remember(serverViewModel, scope) {
         {
-            pendingConfig?.let { config ->
-                startServer(
-                    config,
-                    pendingServerName,
-                    pendingServerId ?: 0,
-                )
+            val id = pendingServerId
+            pendingServerId = null
+            if (id != null) {
+                scope.launch {
+                    serverViewModel.getServer(id = id)?.let { server ->
+                        startServer(
+                            server.config,
+                            server.name,
+                            server.id,
+                        )
+                    }
+                }
             }
         }
     }
@@ -191,6 +197,7 @@ fun MainScreen(
     val vpnPermissionLauncher =
         rememberLauncherForActivityResult(ActivityResultContracts.StartActivityForResult()) { result ->
             if (result.resultCode == Activity.RESULT_OK) startHiddify()
+            else pendingServerId = null
         }
 
     val checkVpnPermissionAndStart: () -> Unit = remember(context, vpnPermissionLauncher, startHiddify) {
@@ -213,8 +220,6 @@ fun MainScreen(
     ) {
         { server ->
             serverViewModel.setLastServerId(id = server.id)
-            pendingConfig = server.config
-            pendingServerName = server.name
             pendingServerId = server.id
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU &&
                 ContextCompat.checkSelfPermission(
@@ -230,16 +235,17 @@ fun MainScreen(
     val emptyServersText = stringResource(id = R.string.list_servers_empty)
     val onToggleVpnClick: () -> Unit = remember(
         isConnected,
-        hiddify,
+        connectionState,
         servers,
         effectiveSelectedId,
         handleStartClick,
         context,
         emptyServersText,
     ) {
-        {
+        toggle@{
+            if (connectionState.isTransitioning) return@toggle
             if (isConnected) {
-                hiddify.stopVpn()
+                stopVpn()
                 activeServerId = null
             } else {
                 val targetServer = servers.firstOrNull { it.id == effectiveSelectedId }
@@ -283,6 +289,7 @@ fun MainScreen(
                     controls = {
                         VpnControlPanel(
                             isConnected = isConnected,
+                            connectionState = connectionState,
                             serverName = displayedServerName,
                             onToggle = onToggleVpnClick,
                             onButtonPositioned = { buttonCenterInRoot = it },
@@ -305,8 +312,7 @@ fun MainScreen(
                             onPingClick = serverViewModel::pingAllServers,
                             onImportClick = onImportClick,
                             onAddServerClick = {
-                                serverToEdit = null
-                                showServerSheet = true
+                                serverViewModel.openEditor()
                             },
                         )
                         Spacer(modifier = Modifier.height(8.dp))
@@ -322,14 +328,13 @@ fun MainScreen(
                             activeServerId = activeServerId,
                             isConnected = isConnected,
                             onConnectClick = { server ->
-                                if (!isConnected || server.id != (serviceActiveServerId ?: activeServerId)) {
+                                if (!connectionState.isTransitioning &&
+                                    (!isConnected || server.id != (serviceActiveServerId ?: activeServerId))
+                                ) {
                                     handleStartClick(server)
                                 }
                             },
-                            onEditClick = { server ->
-                                serverToEdit = server
-                                showServerSheet = true
-                            },
+                            onEditClick = serverViewModel::openEditor,
                             onCopyClick = { server ->
                                 scope.launch {
                                     clipboard.setClipEntry(clipEntry = ClipEntry(ClipData.newPlainText(null, server.config)))
@@ -342,7 +347,7 @@ fun MainScreen(
                             },
                             onDeleteClick = { server ->
                                 if (isConnected && activeServerId == server.id) {
-                                    hiddify.stopVpn()
+                                    stopVpn()
                                     activeServerId = null
                                 }
                                 if (server.id == effectiveSelectedId) {
@@ -358,28 +363,13 @@ fun MainScreen(
                 )
             }
 
-            if (showServerSheet) {
+            editor?.let { draft ->
                 ServerBottomSheet(
-                    serverToEdit = serverToEdit,
-                    onDismiss = {
-                        showServerSheet = false
-                        serverToEdit = null
-                    },
-                    onSave = { name, config ->
-                        val editedServer = serverToEdit
-                        if (editedServer != null) {
-                            serverViewModel.update(
-                                server = editedServer.copy(
-                                    name = name,
-                                    config = config,
-                                ),
-                            )
-                        } else {
-                            serverViewModel.insert(config = config, name = name)
-                        }
-                        showServerSheet = false
-                        serverToEdit = null
-                    },
+                    draft = draft,
+                    onNameChange = serverViewModel::changeEditorName,
+                    onConfigChange = serverViewModel::changeEditorConfig,
+                    onDismiss = serverViewModel::closeEditor,
+                    onSave = serverViewModel::saveEditor,
                 )
             }
         }

@@ -78,4 +78,8 @@ class MainViewModel @Inject constructor(
             )
         }
     }
+
+    fun stopVpn(hiddify: EasyHiddify) {
+        vpnStarter.stopVpn(hiddify = hiddify)
+    }
 }

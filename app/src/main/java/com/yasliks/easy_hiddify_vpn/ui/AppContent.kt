@@ -72,6 +72,7 @@ internal fun AppContent(
                         onImportClick = { importViewModel.open() },
                         onRefreshSubscription = importViewModel::refreshSubscription,
                         onDeleteSubscription = onDeleteSubscription,
+                        onStopVpn = { mainViewModel.stopVpn(hiddify = hiddify) },
                         onStartServer = { config, serverName, serverId ->
                             mainViewModel.startServer(
                                 hiddify = hiddify,
