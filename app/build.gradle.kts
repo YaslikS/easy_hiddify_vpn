@@ -11,6 +11,7 @@ import java.nio.file.StandardOpenOption
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Properties
+import java.util.UUID
 
 plugins {
     alias(libs.plugins.android.application)
@@ -67,6 +68,57 @@ class SaveSignedReleaseVersion(
     }
 }
 
+class ReserveReleaseVersionCode(
+    private val projectPath: String,
+    private val remote: String,
+    private val versionCode: Int,
+) : Action<Task>, Serializable {
+    override fun execute(task: Task) {
+        if (versionCode == 0) {
+            throw GradleException("Run :app:bundleProdRelease explicitly to reserve a production versionCode.")
+        }
+
+        val tag = "easy-vpn-version-code/$versionCode"
+        val ref = "refs/tags/$tag"
+        // Reserve with a standalone empty commit so no local source history is pushed.
+        val emptyTree = git("hash-object", "-t", "tree", "-w", "--stdin", input = "")
+        val reservation = git(
+            "-c", "user.name=Easy VPN Release",
+            "-c", "user.email=release@example.invalid",
+            "commit-tree", "--no-gpg-sign", emptyTree,
+            input = "Reserve production versionCode $versionCode\n\n${UUID.randomUUID()}\n",
+        )
+        git(
+            "push",
+            "--porcelain",
+            "--force-with-lease=$ref:",
+            "--",
+            remote,
+            "$reservation:$ref",
+        )
+        task.logger.lifecycle("Reserved production versionCode $versionCode.")
+    }
+
+    private fun git(vararg arguments: String, input: String? = null): String {
+        val process = ProcessBuilder(
+            "git", "-c", "credential.interactive=never", *arguments,
+        ).directory(File(projectPath)).redirectErrorStream(true).apply {
+            environment()["GIT_TERMINAL_PROMPT"] = "0"
+        }.start()
+        process.outputStream.bufferedWriter(Charsets.UTF_8).use { writer ->
+            if (input != null) writer.write(input)
+        }
+        val output = process.inputStream.bufferedReader(Charsets.UTF_8).use { it.readText() }.trim()
+        if (process.waitFor() != 0) {
+            throw GradleException(
+                "Could not reserve production versionCode $versionCode. " +
+                    "Check Git access or rerun the build if another build reserved it first.\n$output"
+            )
+        }
+        return output
+    }
+}
+
 val versionFile = rootProject.layout.projectDirectory.file("version.properties")
 val versionProperties = Properties().apply {
     load(StringReader(providers.fileContents(versionFile).asText.get()))
@@ -95,11 +147,35 @@ val signedApkFlavor = if (signedByStudio) {
 } else {
     null
 }
-val signedProdBundle = signedByStudio && requestedTask == "bundleProdRelease"
+val signedProdBundle = requestedTask == "bundleProdRelease"
+val releaseVersionRemote = providers.gradleProperty("releaseVersionRemote")
+    .orElse("https://github.com/YaslikS/easy_hiddify_vpn.git")
+val releaseVersionFloor = providers.gradleProperty("publishedVersionCode")
+    .map { value ->
+        value.toIntOrNull()?.takeIf { it in 1..2_100_000_000 }
+            ?: error("publishedVersionCode must be between 1 and 2100000000.")
+    }
+    .orElse(currentVersionCode)
 val incrementName = signedApkFlavor != null && (lastFlavor == "none" || lastFlavor == signedApkFlavor)
 val nextVersionCode = if (signedProdBundle) {
-    check(currentVersionCode < 2_100_000_000) { "VERSION_CODE has reached the Google Play limit." }
-    currentVersionCode + 1
+    val reservedCode = if (gradle.startParameter.isDryRun) {
+        0
+    } else {
+        providers.exec {
+            workingDir(rootProject.layout.projectDirectory)
+            environment("GIT_TERMINAL_PROMPT", "0")
+            commandLine(
+                "git", "-c", "credential.interactive=never", "ls-remote", "--tags", "--refs", "--",
+                releaseVersionRemote.get(),
+                "refs/tags/easy-vpn-version-code/*",
+            )
+        }.standardOutput.asText.get().lineSequence()
+            .mapNotNull { it.substringAfterLast('/').trim().toIntOrNull() }
+            .maxOrNull() ?: 0
+    }
+    val floor = maxOf(currentVersionCode, releaseVersionFloor.get(), reservedCode)
+    check(floor < 2_100_000_000) { "VERSION_CODE has reached the Google Play limit." }
+    floor + 1
 } else {
     currentVersionCode
 }
@@ -283,6 +359,19 @@ if (signedApkFlavor != null || signedProdBundle) {
     }
 }
 
+tasks.matching { it.name == "signProdReleaseBundle" }.configureEach {
+    outputs.upToDateWhen { false }
+    outputs.doNotCacheIf("The production versionCode must be reserved for this build.") { true }
+    doFirst(
+        "reserveReleaseVersionCode",
+        ReserveReleaseVersionCode(
+            projectPath = rootProject.layout.projectDirectory.asFile.absolutePath,
+            remote = releaseVersionRemote.get(),
+            versionCode = if (signedProdBundle) nextVersionCode else 0,
+        ),
+    )
+}
+
 kotlin {
     compilerOptions {
         jvmTarget.set(JvmTarget.JVM_17)
@@ -300,11 +389,13 @@ dependencies {
     implementation(libs.androidx.material.icons.extended)
     implementation(libs.kotlinx.collections.immutable)
     implementation(libs.coil.compose)
+    implementation(libs.okhttp)
 
     implementation(libs.androidx.core.ktx)
     implementation(libs.androidx.lifecycle.runtime.ktx)
 
     testImplementation(libs.junit)
+    androidTestImplementation(platform(libs.androidx.compose.bom))
     androidTestImplementation(libs.androidx.compose.ui.test.junit4)
     androidTestImplementation(libs.androidx.espresso.core)
     androidTestImplementation(libs.androidx.junit)
