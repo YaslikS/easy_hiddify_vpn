@@ -83,7 +83,7 @@
     <string name="settings_split_domains_hint">例如：sberbank.com</string>
     <string name="settings_custom_dns_label">自定义 DNS</string>
     <string name="settings_custom_dns_hint">默认：8.8.8.8</string>
-    <string name="settings_custom_dns_error">DNS 不能为空</string>
+    <string name="settings_custom_dns_error">请输入 IPv4 或 IPv6 地址，不要包含主机名或端口。</string>
     <string name="settings_mtu_label">MTU</string>
     <string name="settings_mtu_hint">若连接容易中断请调小。默认：1500</string>
     <string name="settings_mtu_error">请输入 576 到 9000 之间的值</string>
@@ -145,6 +145,7 @@
     <string name="import_expired">订阅已到期</string>
     <string name="import_summary">服务器：%1$d · 已跳过：%2$d</string>
     <string name="import_working">正在处理…</string>
+    <string name="import_timeout">订阅下载超时，请重试。</string>
     <string name="import_error">导入失败。请检查链接或服务器列表后重试。</string>
     <string name="import_preview">预览</string>
     <string name="import_close">关闭</string>
@@ -161,4 +162,8 @@
     <string name="cd_deselect_all_apps">取消选择所有使用 VPN 的应用</string>
     <string name="cd_clear_app_search">清除应用搜索</string>
     <string name="cd_paste_config">粘贴服务器配置</string>
+    <string name="server_config_too_large">服务器配置过大，无法保存。</string>
+    <string name="config_export_instead">无法复制配置，请将其保存为文件。</string>
+    <string name="config_exported">配置已保存。</string>
+    <string name="config_export_failed">无法保存配置文件。</string>
 </resources>

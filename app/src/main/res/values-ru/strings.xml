@@ -83,7 +83,7 @@
     <string name="settings_split_domains_hint">например, sberbank.com</string>
     <string name="settings_custom_dns_label">Пользовательский DNS</string>
     <string name="settings_custom_dns_hint">По умолчанию: 8.8.8.8</string>
-    <string name="settings_custom_dns_error">DNS не может быть пустым</string>
+    <string name="settings_custom_dns_error">Введите IPv4- или IPv6-адрес без имени хоста и порта.</string>
     <string name="settings_mtu_label">MTU</string>
     <string name="settings_mtu_hint">Уменьшите при обрывах связи. По умолчанию: 1500</string>
     <string name="settings_mtu_error">Введите значение от 576 до 9000</string>
@@ -145,6 +145,7 @@
     <string name="import_expired">Срок действия истёк</string>
     <string name="import_summary">Серверов: %1$d · Пропущено: %2$d</string>
     <string name="import_working">Обработка…</string>
+    <string name="import_timeout">Время загрузки подписки истекло. Попробуйте ещё раз.</string>
     <string name="import_error">Не удалось импортировать. Проверьте ссылку или список серверов и повторите попытку.</string>
     <string name="import_preview">Предпросмотр</string>
     <string name="import_close">Закрыть</string>
@@ -161,4 +162,8 @@
     <string name="cd_deselect_all_apps">Снять выбор со всех приложений для VPN</string>
     <string name="cd_clear_app_search">Очистить поиск приложений</string>
     <string name="cd_paste_config">Вставить конфигурацию сервера</string>
+    <string name="server_config_too_large">Конфигурация сервера слишком большая для сохранения.</string>
+    <string name="config_export_instead">Не удалось скопировать конфигурацию. Сохраните её в файл.</string>
+    <string name="config_exported">Конфигурация сохранена.</string>
+    <string name="config_export_failed">Не удалось сохранить файл конфигурации.</string>
 </resources>

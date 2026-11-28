@@ -11,6 +11,19 @@
 
 The app demonstrates building a full-featured VPN client with a modern UI powered by **Jetpack Compose**, dependency management via **Hilt**, local storage with **Room**, advanced routing capabilities, and support for Split Tunneling.
 
+## Production App Bundles
+
+Use `:app:bundleProdRelease` or Android Studio's signed `prodRelease` bundle action.
+The build reserves its `versionCode` on the shared release Git remote before signing.
+It requires Git write access to `refs/tags/easy-vpn-version-code/*`. Reservation tags
+contain no source history. If two builds pick the same code, one fails; rerun it to
+pick the next code. A signing failure can leave a reserved code unused, which is
+intentional. Do not delete reservation tags.
+
+For the first build, pass `-PpublishedVersionCode=<code>` if Google Play already
+has a version code higher than the value in `version.properties`.
+Debug builds and APK versioning do not use the reservation remote.
+
 ---
 
 ## ✨ Application Features

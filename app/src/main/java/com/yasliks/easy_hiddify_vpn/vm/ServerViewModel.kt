@@ -8,6 +8,7 @@ import com.yas.database.repo.ServerRepo
 import com.yasliks.database.data.SettingsData
 import com.yasliks.easy_hiddify_vpn.data.ServerEditorState
 import com.yasliks.easy_hiddify_vpn.utils.LatencyStatus
+import com.yasliks.easy_hiddify_vpn.utils.ServerConfigLimits
 import com.yasliks.easy_hiddify_vpn.utils.withToggledServerGroup
 import com.yasliks.hiddify_library_lib.EasyHiddify
 import com.yasliks.hiddify_library_lib.utils.HiddifyLatencyTest
@@ -114,6 +115,11 @@ class ServerViewModel @Inject constructor(
     fun saveEditor() {
         val draft = _editor.value ?: return
         if (draft.name.isBlank() || draft.config.isBlank()) return
+        if (!ServerConfigLimits.fitsDatabase(
+                name = draft.name,
+                config = draft.config,
+            )
+        ) return
         closeEditor()
         viewModelScope.launch {
             if (draft.serverId == null) {

@@ -33,6 +33,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.yasliks.easy_hiddify_vpn.R
 import com.yasliks.easy_hiddify_vpn.data.ServerEditorState
+import com.yasliks.easy_hiddify_vpn.utils.ServerConfigLimits
 import kotlinx.coroutines.launch
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -60,6 +61,12 @@ internal fun ServerBottomSheet(
     }
 
     val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
+    val fitsDatabase = remember(draft.name, draft.config) {
+        ServerConfigLimits.fitsDatabase(
+            name = draft.name,
+            config = draft.config,
+        )
+    }
 
     ModalBottomSheet(
         onDismissRequest = onDismiss,
@@ -146,11 +153,17 @@ internal fun ServerBottomSheet(
                 onConfigChange(config)
             }
 
+            if (!fitsDatabase) {
+                Text(
+                    text = stringResource(id = R.string.server_config_too_large),
+                    color = MaterialTheme.colorScheme.error,
+                )
+            }
             Button(
                 modifier = Modifier
                     .fillMaxWidth()
                     .height(48.dp),
-                enabled = draft.name.isNotBlank() && draft.config.isNotBlank(),
+                enabled = fitsDatabase && draft.name.isNotBlank() && draft.config.isNotBlank(),
                 onClick = onSave,
             ) {
                 Text(stringResource(R.string.save))

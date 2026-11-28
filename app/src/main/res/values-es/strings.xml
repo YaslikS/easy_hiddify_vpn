@@ -83,7 +83,7 @@
     <string name="settings_split_domains_hint">p. ej., sberbank.com</string>
     <string name="settings_custom_dns_label">DNS personalizado</string>
     <string name="settings_custom_dns_hint">Predeterminado: 8.8.8.8</string>
-    <string name="settings_custom_dns_error">El DNS no puede estar vacío</string>
+    <string name="settings_custom_dns_error">Introduce una dirección IPv4 o IPv6 sin nombre de host ni puerto.</string>
     <string name="settings_mtu_label">MTU</string>
     <string name="settings_mtu_hint">Redúcelo si se corta la conexión. Predeterminado: 1500</string>
     <string name="settings_mtu_error">Introduce un valor entre 576 y 9000</string>
@@ -145,6 +145,7 @@
     <string name="import_expired">Suscripción caducada</string>
     <string name="import_summary">Servidores: %1$d · Omitidos: %2$d</string>
     <string name="import_working">Procesando…</string>
+    <string name="import_timeout">Se agotó el tiempo de descarga de la suscripción. Inténtalo de nuevo.</string>
     <string name="import_error">No se pudo importar. Comprueba el enlace o la lista de servidores e inténtalo de nuevo.</string>
     <string name="import_preview">Vista previa</string>
     <string name="import_close">Cerrar</string>
@@ -161,4 +162,8 @@
     <string name="cd_deselect_all_apps">Deseleccionar todas las aplicaciones para la VPN</string>
     <string name="cd_clear_app_search">Borrar la búsqueda de aplicaciones</string>
     <string name="cd_paste_config">Pegar la configuración del servidor</string>
+    <string name="server_config_too_large">La configuración del servidor es demasiado grande para guardarla.</string>
+    <string name="config_export_instead">No se pudo copiar la configuración. Guárdala en un archivo.</string>
+    <string name="config_exported">Configuración guardada.</string>
+    <string name="config_export_failed">No se pudo guardar el archivo de configuración.</string>
 </resources>

@@ -108,9 +108,11 @@ class VpnStarter @Inject constructor(
         hiddify: EasyHiddify,
         disconnectText: String,
     ): StartVpnResult {
-        val lastServerId = settings.data.first().lastServerId
-        val servers = serverRepo.getAll()
-        val server = servers.find { it.id == lastServerId } ?: servers.firstOrNull()
+        val lastSuccessful = hiddify.state.getLastSuccessfulServerId()
+            ?.let { serverRepo.getServer(id = it) }
+        val server = lastSuccessful
+            ?: serverRepo.getServer(id = settings.data.first().lastServerId)
+            ?: serverRepo.getFirstServer()
             ?: return StartVpnResult.NoServers
 
         return startServer(

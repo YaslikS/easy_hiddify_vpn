@@ -19,6 +19,9 @@ interface ServerDao {
     @Query("SELECT * FROM server WHERE id = :id")
     suspend fun getServer(id: Int): ServerDTO?
 
+    @Query("SELECT * FROM server ORDER BY id LIMIT 1")
+    suspend fun getFirstServer(): ServerDTO?
+
     @Query("SELECT * FROM server")
     fun getAllFlow(): Flow<List<ServerDTO>>
 

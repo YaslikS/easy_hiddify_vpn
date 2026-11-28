@@ -53,9 +53,16 @@ internal object ImportParser {
             (uri.port != -1 && uri.port !in 1..65535) ||
             (scheme == HiddifyPrefs.SHADOWSOCKS_START_CONFIG && uri.port == -1)
         ) return null
+        val name = uri.fragment?.takeIf { it.isNotBlank() } ?: host
+        val config = scheme + uri.toString().substring(startIndex = uri.scheme.length)
+        if (!ServerConfigLimits.fitsDatabase(
+                name = name,
+                config = config,
+            )
+        ) return null
         return ServerDTO(
-            name = uri.fragment?.takeIf { it.isNotBlank() } ?: host,
-            config = scheme + uri.toString().substring(startIndex = uri.scheme.length),
+            name = name,
+            config = config,
         )
     }
 

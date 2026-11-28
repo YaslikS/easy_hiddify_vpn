@@ -1,5 +1,6 @@
 package com.yasliks.easy_hiddify_vpn.service
 
+import android.annotation.SuppressLint
 import android.app.PendingIntent
 import android.content.Intent
 import android.os.Build
@@ -88,6 +89,8 @@ class VpnTileService : TileService() {
         tile.updateTile()
     }
 
+    // The PendingIntent overload is only available on Android 14 and newer.
+    @SuppressLint("StartActivityAndCollapseDeprecated")
     private suspend fun openMainActivity(reason: String? = null) {
         withContext(Dispatchers.Main) {
             val intent = Intent(this@VpnTileService, MainActivity::class.java).apply {

@@ -28,6 +28,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.yasliks.easy_hiddify_vpn.R
+import com.yasliks.easy_hiddify_vpn.data.ImportError
 import com.yasliks.easy_hiddify_vpn.ui.components.main.ServerItem
 import com.yasliks.easy_hiddify_vpn.ui.components.common.DeleteConfirmationDialog
 import com.yasliks.easy_hiddify_vpn.ui.components.common.dividedItems
@@ -139,15 +140,23 @@ internal fun ImportSheet(viewModel: ImportViewModel) {
                 }
             }
             if (state.busy) Text(text = stringResource(id = R.string.import_working))
-            if (state.error) {
-                Text(text = stringResource(id = R.string.import_error), color = MaterialTheme.colorScheme.error)
+            if (state.error != ImportError.NONE) {
+                Text(
+                    text = stringResource(
+                        id = if (state.error == ImportError.TIMEOUT) R.string.import_timeout else R.string.import_error,
+                    ),
+                    color = MaterialTheme.colorScheme.error,
+                )
             }
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.End,
             ) {
-                TextButton(onClick = viewModel::close, enabled = !state.busy) {
-                    Text(text = stringResource(id = R.string.import_close))
+                TextButton(
+                    onClick = if (state.canCancel) viewModel::cancelPreview else viewModel::close,
+                    enabled = !state.busy || state.canCancel,
+                ) {
+                    Text(text = stringResource(id = if (state.canCancel) R.string.cancel else R.string.import_close))
                 }
                 TextButton(
                     onClick = {

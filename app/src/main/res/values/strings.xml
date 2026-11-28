@@ -85,7 +85,7 @@
     <string name="settings_split_domains_hint">e.g., sberbank.com</string>
     <string name="settings_custom_dns_label">Custom DNS</string>
     <string name="settings_custom_dns_hint">Default: 8.8.8.8</string>
-    <string name="settings_custom_dns_error">DNS cannot be empty</string>
+    <string name="settings_custom_dns_error">Enter an IPv4 or IPv6 address, without a hostname or port.</string>
     <string name="settings_mtu_label">MTU</string>
     <string name="settings_mtu_hint">Decrease if connection drops. Default: 1500</string>
     <string name="settings_mtu_error">Enter a value from 576 to 9000</string>
@@ -155,6 +155,7 @@
     <string name="import_expired">Subscription expired</string>
     <string name="import_summary">Servers: %1$d · Skipped: %2$d</string>
     <string name="import_working">Processing…</string>
+    <string name="import_timeout">Subscription download timed out. Try again.</string>
     <string name="import_error">Import failed. Check the URL or server list and try again.</string>
     <string name="import_preview">Preview</string>
     <string name="import_close">Close</string>
@@ -171,4 +172,8 @@
     <string name="cd_deselect_all_apps">Deselect all apps for VPN</string>
     <string name="cd_clear_app_search">Clear app search</string>
     <string name="cd_paste_config">Paste server configuration</string>
+    <string name="server_config_too_large">The server configuration is too large to save.</string>
+    <string name="config_export_instead">Could not copy the configuration. Save it as a file instead.</string>
+    <string name="config_exported">Configuration saved.</string>
+    <string name="config_export_failed">Could not save the configuration file.</string>
 </resources>

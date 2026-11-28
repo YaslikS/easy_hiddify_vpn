@@ -1,9 +1,12 @@
 package com.yasliks.easy_hiddify_vpn
 
 import com.yasliks.easy_hiddify_vpn.utils.ImportParser
+import com.yasliks.easy_hiddify_vpn.utils.ServerConfigLimits
 import com.yasliks.easy_hiddify_vpn.utils.SubscriptionDownload
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertThrows
+import org.junit.Assert.assertTrue
 import org.junit.Test
 import java.util.Base64
 
@@ -65,5 +68,29 @@ class ImportParserTest {
             SubscriptionDownload.parseUrl(input = "https://user:password@vpn.example/list")
         }
         assertEquals("vpn.example", SubscriptionDownload.parseUrl(input = "https://vpn.example/list").host)
+    }
+
+    @Test
+    fun largeConfigurationCanFitDatabaseWithoutFittingClipboard() {
+        val config = "a".repeat(n = 1_400_000)
+        assertTrue(ServerConfigLimits.fitsDatabase(
+            name = "Server",
+            config = config,
+        ))
+        assertFalse(ServerConfigLimits.fitsClipboard(config = config))
+        assertFalse(ServerConfigLimits.fitsDatabase(
+            name = "Server",
+            config = "\u20AC".repeat(n = 500_000),
+        ))
+    }
+
+    @Test
+    fun skipsAnOversizedServerWithoutDiscardingOtherServers() {
+        val preview = ImportParser.parse(
+            input = "vless://id@vpn.example:443?note=${"a".repeat(n = 1_500_000)}\n" +
+                "trojan://pass@vpn.example:443#Keep",
+        )
+        assertEquals(1, preview.skipped)
+        assertEquals("Keep", preview.servers.single().name)
     }
 }

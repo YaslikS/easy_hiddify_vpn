@@ -7,16 +7,19 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.text.selection.SelectionContainer
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowForward
+import androidx.compose.material.icons.filled.Check
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
@@ -31,6 +34,7 @@ import com.yasliks.easy_hiddify_vpn.ui.components.base.TopBar
 import com.yasliks.easy_hiddify_vpn.ui.components.common.BaseHorizontalDivider
 import com.yasliks.easy_hiddify_vpn.vm.SettingsViewModel
 import com.yasliks.hiddify_library_lib.model.LanProxyCredentials
+import com.yasliks.hiddify_library_lib.utils.DnsServerAddress
 import com.yasliks.hiddify_library_lib.utils.HiddifySettingsUtils
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.launch
@@ -114,7 +118,7 @@ private fun SettingsListContent(
     var mtuInput by remember(mtu) { mutableStateOf(mtu.toString()) }
     var domainsInput by remember(customDirectDomains) { mutableStateOf(customDirectDomains) }
 
-    val dnsError = dnsInput.isBlank()
+    val dnsAddress = remember(dnsInput) { DnsServerAddress.normalize(input = dnsInput) }
     val mtuError = mtuInput.toIntOrNull()?.let { it !in MTU_RANGE } ?: true
 
     LazyColumn(modifier = modifier, contentPadding = contentPadding) {
@@ -244,10 +248,12 @@ private fun SettingsListContent(
                 domainsInput = domainsInput,
                 onDomainsChange = { domainsInput = it; viewModel.setCustomDirectDomains(it) },
                 dnsInput = dnsInput,
-                dnsError = dnsError,
-                onDnsChange = {
-                    dnsInput = it
-                    if (it.isNotBlank()) viewModel.setDnsServer(it.trim())
+                dnsError = dnsAddress == null,
+                onDnsChange = { dnsInput = it },
+                onDnsCommit = remember(dnsAddress, dnsServer, viewModel) {
+                    dnsAddress?.takeUnless { it == dnsServer }?.let { address ->
+                        { viewModel.setDnsServer(address) }
+                    }
                 },
                 mtuInput = mtuInput,
                 mtuError = mtuError,
@@ -321,12 +327,28 @@ private fun LanProxyCredentialsSection(settings: HiddifySettingsUtils) {
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 private fun AdvancedTuningGroup(
-    domainsInput: String, onDomainsChange: (String) -> Unit,
-    dnsInput: String, dnsError: Boolean, onDnsChange: (String) -> Unit,
-    mtuInput: String, mtuError: Boolean, onMtuChange: (String) -> Unit,
-    logLevel: String, onLogLevelChange: (String) -> Unit,
+    domainsInput: String,
+    onDomainsChange: (String) -> Unit,
+    dnsInput: String,
+    dnsError: Boolean,
+    onDnsChange: (String) -> Unit,
+    onDnsCommit: (() -> Unit)?,
+    mtuInput: String,
+    mtuError: Boolean,
+    onMtuChange: (String) -> Unit,
+    logLevel: String,
+    onLogLevelChange: (String) -> Unit,
 ) {
     var expanded by remember { mutableStateOf(false) }
+    val focusManager = LocalFocusManager.current
+    val saveDns: () -> Unit = remember(onDnsCommit, focusManager) {
+        {
+            onDnsCommit?.let {
+                it()
+                focusManager.clearFocus()
+            }
+        }
+    }
 
     ItemsGroup(title = stringResource(R.string.settings_group_advanced)) {
         Spacer(modifier = Modifier.height(12.dp))
@@ -347,6 +369,17 @@ private fun AdvancedTuningGroup(
             onValueChange = onDnsChange,
             label = { Text(stringResource(R.string.settings_custom_dns_label)) },
             isError = dnsError,
+            trailingIcon = {
+                IconButton(
+                    enabled = onDnsCommit != null,
+                    onClick = saveDns,
+                ) {
+                    Icon(
+                        imageVector = Icons.Default.Check,
+                        contentDescription = stringResource(id = R.string.save),
+                    )
+                }
+            },
             supportingText = {
                 Text(
                     stringResource(
@@ -359,8 +392,9 @@ private fun AdvancedTuningGroup(
             singleLine = true,
             keyboardOptions = KeyboardOptions(
                 keyboardType = KeyboardType.Uri,
-                imeAction = ImeAction.Next
+                imeAction = ImeAction.Done,
             ),
+            keyboardActions = KeyboardActions(onDone = { saveDns() }),
         )
         Spacer(modifier = Modifier.height(8.dp))
         OutlinedTextField(

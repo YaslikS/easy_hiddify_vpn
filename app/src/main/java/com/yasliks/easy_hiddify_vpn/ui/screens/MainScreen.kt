@@ -2,7 +2,6 @@ package com.yasliks.easy_hiddify_vpn.ui.screens
 
 import android.Manifest
 import android.app.Activity
-import android.content.ClipData
 import android.content.pm.PackageManager
 import android.content.res.Configuration
 import android.net.VpnService
@@ -42,8 +41,6 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.layout.positionInRoot
-import androidx.compose.ui.platform.ClipEntry
-import androidx.compose.ui.platform.LocalClipboard
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
@@ -69,6 +66,7 @@ import com.yasliks.easy_hiddify_vpn.ui.components.common.listPanel
 import com.yasliks.easy_hiddify_vpn.ui.components.common.listPanelColor
 import com.yasliks.easy_hiddify_vpn.ui.components.main.TrafficCard
 import com.yasliks.easy_hiddify_vpn.ui.components.main.VpnControlPanel
+import com.yasliks.easy_hiddify_vpn.ui.components.main.rememberCopyServerConfig
 import com.yasliks.easy_hiddify_vpn.ui.components.main.SwipeActionRow
 import com.yasliks.easy_hiddify_vpn.ui.components.main.subscriptionRemainingLabel
 import com.yasliks.easy_hiddify_vpn.ui.components.main.rememberSubscriptionTime
@@ -93,8 +91,8 @@ fun MainScreen(
     onStartServer: (config: String, serverName: String, serverId: Int) -> Unit,
 ) {
     val context = LocalContext.current
-    val clipboard = LocalClipboard.current
     val scope = rememberCoroutineScope()
+    val copyServerConfig = rememberCopyServerConfig(viewModel = serverViewModel)
     val startServer by rememberUpdatedState(newValue = onStartServer)
     val stopVpn by rememberUpdatedState(newValue = onStopVpn)
 
@@ -335,16 +333,7 @@ fun MainScreen(
                                 }
                             },
                             onEditClick = serverViewModel::openEditor,
-                            onCopyClick = { server ->
-                                scope.launch {
-                                    clipboard.setClipEntry(clipEntry = ClipEntry(ClipData.newPlainText(null, server.config)))
-                                    Toast.makeText(
-                                        context,
-                                        R.string.config_copied,
-                                        Toast.LENGTH_SHORT,
-                                    ).show()
-                                }
-                            },
+                            onCopyClick = copyServerConfig,
                             onDeleteClick = { server ->
                                 if (isConnected && activeServerId == server.id) {
                                     stopVpn()

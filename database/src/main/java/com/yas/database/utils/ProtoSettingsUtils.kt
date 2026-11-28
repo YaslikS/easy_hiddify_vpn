@@ -5,6 +5,7 @@ import androidx.annotation.RestrictTo
 import androidx.datastore.core.CorruptionException
 import androidx.datastore.core.DataStore
 import androidx.datastore.core.Serializer
+import androidx.datastore.core.handlers.ReplaceFileCorruptionHandler
 import androidx.datastore.dataStore
 import com.google.protobuf.InvalidProtocolBufferException
 import com.yasliks.database.data.SettingsData
@@ -41,5 +42,5 @@ internal object ProtoSettingsUtils : Serializer<SettingsData> {
 val Context.settingsDataStore: DataStore<SettingsData> by dataStore(
     fileName = "settings.db",
     serializer = ProtoSettingsUtils,
+    corruptionHandler = ReplaceFileCorruptionHandler { ProtoSettingsUtils.defaultValue },
 )
-

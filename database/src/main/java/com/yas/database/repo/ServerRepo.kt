@@ -32,6 +32,8 @@ class ServerRepo private constructor(private val dao: ServerDao) : ServerDao {
 
     override suspend fun getServer(id: Int): ServerDTO? = dao.getServer(id = id)
 
+    override suspend fun getFirstServer(): ServerDTO? = dao.getFirstServer()
+
     override suspend fun insert(data: ServerDTO) {
         dao.insert(data)
     }
