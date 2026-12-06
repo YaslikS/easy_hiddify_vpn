@@ -9,6 +9,7 @@ import com.yasliks.business.servers.ServerPreferences
 import com.yasliks.business.servers.ServerRepository
 import com.yasliks.business.servers.resolveSelectedServerId
 import com.yasliks.business.subscriptions.SubscriptionImport
+import com.yasliks.business.vpn.StartVpnResult
 import com.yasliks.business.vpn.VpnConnection
 import com.yasliks.business.vpn.VpnStatus
 import com.yasliks.easy_hiddify_vpn.ui.screens.main.model.MainAction
@@ -22,10 +23,12 @@ import kotlinx.collections.immutable.PersistentSet
 import kotlinx.collections.immutable.persistentListOf
 import kotlinx.collections.immutable.persistentSetOf
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.onStart
+import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
@@ -40,16 +43,20 @@ class ServerViewModel @Inject constructor(
     subscriptionImport: SubscriptionImport,
 ) : ViewModel() {
 
+    private val startFeedback = Channel<StartVpnResult>(capacity = Channel.BUFFERED)
+    internal val startResults = startFeedback.receiveAsFlow()
+
     fun startAfterPermission(
         serverId: Int,
         disconnectText: String,
     ) {
         viewModelScope.launch {
             val server = serverRepo.getServer(id = serverId) ?: return@launch
-            vpn.start(
+            val result = vpn.start(
                 server = server,
                 disconnectText = disconnectText,
             )
+            if (result == StartVpnResult.NoSelectedApps) startFeedback.send(result)
         }
     }
 

@@ -13,7 +13,8 @@ import com.yasliks.easy_hiddify_vpn.prefs.AppPrefs
 import com.yasliks.easy_hiddify_vpn.ui.AppContent
 import com.yasliks.easy_hiddify_vpn.ui.screens.subscriptionimport.ImportViewModel
 import com.yasliks.easy_hiddify_vpn.ui.screens.subscriptionimport.model.ImportEvent
-import com.yasliks.easy_hiddify_vpn.utils.VpnStarter
+import com.yasliks.business.vpn.VpnConnection
+import com.yasliks.easy_hiddify_vpn.ui.showVpnStartFeedback
 import com.yasliks.easy_hiddify_vpn.utils.hasVpnStartPermissions
 import com.yasliks.easy_hiddify_vpn.vm.AppViewModel
 import com.yasliks.hiddify_library_lib.EasyHiddify
@@ -29,7 +30,7 @@ class MainActivity : ComponentActivity() {
     lateinit var hiddify: EasyHiddify
 
     @Inject
-    lateinit var vpnStarter: VpnStarter
+    lateinit var vpn: VpnConnection
 
     private val appViewModel: AppViewModel by viewModels()
     private val importViewModel: ImportViewModel by viewModels()
@@ -51,10 +52,8 @@ class MainActivity : ComponentActivity() {
             ) {
                 val disconnectText = getString(R.string.push_button_text)
                 appViewModel.viewModelScope.launch {
-                    vpnStarter.startAutomatically(
-                        hiddify = hiddify,
-                        disconnectText = disconnectText,
-                    )
+                    val result = vpn.startAutomatically(disconnectText = disconnectText)
+                    applicationContext.showVpnStartFeedback(result = result)
                 }
             }
         }

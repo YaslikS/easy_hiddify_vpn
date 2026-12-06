@@ -1,14 +1,12 @@
-package com.yasliks.easy_hiddify_vpn.utils
+package com.yasliks.easy_hiddify_vpn.data.vpn
 
-import android.content.Context
-import android.widget.Toast
 import androidx.datastore.core.DataStore
 import com.yas.database.repo.ServerRepo
 import com.yasliks.business.apps.AppSelectionGate
+import com.yasliks.business.vpn.StartVpnResult
 import com.yasliks.database.data.SettingsData
-import com.yasliks.easy_hiddify_vpn.R
+import com.yasliks.easy_hiddify_vpn.data.apps.InstalledAppsSync
 import com.yasliks.hiddify_library_lib.EasyHiddify
-import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.first
@@ -18,22 +16,6 @@ import javax.inject.Inject
 import javax.inject.Singleton
 
 /**
- * Result of a request to start the VPN.
- */
-sealed interface StartVpnResult {
-
-    data object Requested : StartVpnResult
-
-    data object NoServers : StartVpnResult
-
-    data object NoSelectedApps : StartVpnResult
-
-    data object Busy : StartVpnResult
-
-    data object Failed : StartVpnResult
-}
-
-/**
  * Single entry point for starting the VPN.
  *
  * Every caller (main screen, quick settings tile, widget, quick connect) must use
@@ -41,8 +23,8 @@ sealed interface StartVpnResult {
  * resolved in one place.
  */
 @Singleton
-class VpnStarter @Inject constructor(
-    @param:ApplicationContext private val context: Context,
+internal class VpnStarter @Inject constructor(
+    private val hiddify: EasyHiddify,
     private val serverRepo: ServerRepo,
     private val installedApps: InstalledAppsSync,
     private val selectionGate: AppSelectionGate,
@@ -50,23 +32,15 @@ class VpnStarter @Inject constructor(
 ) {
     private val startLock = Mutex()
 
-    suspend fun startAutomatically(
-        hiddify: EasyHiddify,
-        disconnectText: String,
-    ) {
-        if (settings.data.first().autoStartVpn && !hiddify.state.connected.value) {
-            startLastServer(
-                hiddify = hiddify,
-                disconnectText = disconnectText,
-            )
-        }
+    suspend fun startAutomatically(disconnectText: String): StartVpnResult? {
+        if (!settings.data.first().autoStartVpn || hiddify.state.connected.value) return null
+        return startLastServer(disconnectText = disconnectText)
     }
 
     /**
      * Starts the VPN with the given server config.
      */
     suspend fun startServer(
-        hiddify: EasyHiddify,
         config: String,
         serverName: String,
         serverId: Int,
@@ -78,9 +52,6 @@ class VpnStarter @Inject constructor(
                 if (hiddify.state.connectionState.value.isTransitioning) return@withStableSelection StartVpnResult.Busy
                 val selectedPackages = installedApps.selectedPackages()
                 if (selectedPackages.isEmpty()) {
-                    withContext(context = Dispatchers.Main) {
-                        Toast.makeText(context, R.string.vpn_no_selected_apps, Toast.LENGTH_SHORT).show()
-                    }
                     return@withStableSelection StartVpnResult.NoSelectedApps
                 }
                 try {
@@ -109,7 +80,7 @@ class VpnStarter @Inject constructor(
         }
     }
 
-    fun stopVpn(hiddify: EasyHiddify) {
+    fun stopVpn() {
         try {
             hiddify.stopVpn()
         } catch (_: RuntimeException) {
@@ -120,10 +91,7 @@ class VpnStarter @Inject constructor(
     /**
      * Starts the VPN with the last used server, falling back to the first saved one.
      */
-    suspend fun startLastServer(
-        hiddify: EasyHiddify,
-        disconnectText: String,
-    ): StartVpnResult {
+    suspend fun startLastServer(disconnectText: String): StartVpnResult {
         val lastSuccessful = hiddify.state.getLastSuccessfulServerId()
             ?.let { serverRepo.getServer(id = it) }
         val server = lastSuccessful
@@ -132,7 +100,6 @@ class VpnStarter @Inject constructor(
             ?: return StartVpnResult.NoServers
 
         return startServer(
-            hiddify = hiddify,
             config = server.config,
             serverName = server.name,
             serverId = server.id,

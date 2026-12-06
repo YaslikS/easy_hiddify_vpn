@@ -1,4 +1,4 @@
-package com.yasliks.easy_hiddify_vpn.feature.settings
+package com.yasliks.easy_hiddify_vpn.data.settings
 
 import androidx.datastore.core.DataStore
 import com.yasliks.business.settings.LanCredentials

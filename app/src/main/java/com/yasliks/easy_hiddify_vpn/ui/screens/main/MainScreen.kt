@@ -13,8 +13,12 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.core.content.ContextCompat
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.lifecycle.repeatOnLifecycle
 import com.yasliks.easy_hiddify_vpn.R
+import com.yasliks.easy_hiddify_vpn.ui.showVpnStartFeedback
 import com.yasliks.easy_hiddify_vpn.ui.screens.main.components.rememberCopyServerConfig
 import com.yasliks.easy_hiddify_vpn.ui.screens.main.model.MainAction
 
@@ -26,11 +30,18 @@ internal fun MainRoute(
     onDeleteSubscription: (String) -> Unit,
 ) {
     val context = LocalContext.current
+    val lifecycle = LocalLifecycleOwner.current.lifecycle
     val copyServerConfig = rememberCopyServerConfig(viewModel = serverViewModel)
     val disconnectText = stringResource(id = R.string.push_button_text)
 
     var pendingServerId by rememberSaveable { mutableStateOf<Int?>(null) }
     val state by serverViewModel.state.collectAsStateWithLifecycle()
+
+    LaunchedEffect(serverViewModel, context, lifecycle) {
+        lifecycle.repeatOnLifecycle(state = Lifecycle.State.STARTED) {
+            serverViewModel.startResults.collect { context.showVpnStartFeedback(result = it) }
+        }
+    }
 
     val startHiddify: () -> Unit = remember(serverViewModel, disconnectText) {
         {

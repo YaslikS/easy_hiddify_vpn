@@ -1,10 +1,9 @@
-package com.yasliks.easy_hiddify_vpn.feature.servers
+package com.yasliks.easy_hiddify_vpn.data.servers
 
 import androidx.datastore.core.DataStore
 import com.yasliks.business.servers.ServerPreferences
 import com.yasliks.business.servers.ServerSelection
 import com.yasliks.database.data.SettingsData
-import com.yasliks.easy_hiddify_vpn.utils.withToggledServerGroup
 import kotlinx.collections.immutable.toPersistentSet
 import kotlinx.coroutines.flow.map
 import javax.inject.Inject
@@ -30,3 +29,11 @@ internal class DataStoreServerPreferences @Inject constructor(
         store.updateData { current -> current.withToggledServerGroup(key = key) }
     }
 }
+
+internal fun SettingsData.withToggledServerGroup(key: String): SettingsData = toBuilder()
+    .clearCollapsedServerGroupKeys()
+    .addAllCollapsedServerGroupKeys(
+        if (key in collapsedServerGroupKeysList) collapsedServerGroupKeysList - key
+        else collapsedServerGroupKeysList + key,
+    )
+    .build()

@@ -7,10 +7,10 @@ import android.util.Log
 import com.yasliks.easy_hiddify_vpn.base.MainActivity
 import com.yasliks.easy_hiddify_vpn.R
 import com.yasliks.easy_hiddify_vpn.prefs.AppPrefs
-import com.yasliks.easy_hiddify_vpn.utils.StartVpnResult
-import com.yasliks.easy_hiddify_vpn.utils.VpnStarter
+import com.yasliks.business.vpn.StartVpnResult
+import com.yasliks.business.vpn.VpnConnection
+import com.yasliks.easy_hiddify_vpn.ui.showVpnStartFeedback
 import com.yasliks.easy_hiddify_vpn.utils.hasVpnStartPermissions
-import com.yasliks.hiddify_library_lib.EasyHiddify
 import dagger.hilt.android.AndroidEntryPoint
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -23,17 +23,15 @@ import javax.inject.Inject
 class WidgetActionReceiver : BroadcastReceiver() {
 
     @Inject
-    lateinit var vpnStarter: VpnStarter
-
-    @Inject
-    lateinit var hiddify: EasyHiddify
+    lateinit var vpn: VpnConnection
 
     override fun onReceive(context: Context, intent: Intent) {
         if (intent.action != AppPrefs.RECEIVER_TOGGLE_VPN) return
-        if (hiddify.state.connectionState.value.isTransitioning) return
+        val status = vpn.currentStatus()
+        if (status.phase.isTransitioning) return
 
-        if (hiddify.state.connected.value) {
-            vpnStarter.stopVpn(hiddify = hiddify)
+        if (status.connected) {
+            vpn.stop()
             return
         }
 
@@ -45,14 +43,13 @@ class WidgetActionReceiver : BroadcastReceiver() {
         val pendingResult = goAsync()
         CoroutineScope(SupervisorJob() + Dispatchers.IO).launch {
             try {
-                val result = vpnStarter.startLastServer(
-                    hiddify = hiddify,
-                    disconnectText = context.getString(R.string.push_button_text),
-                )
+                val result = vpn.startLastServer(disconnectText = context.getString(R.string.push_button_text))
                 if (result is StartVpnResult.NoServers) {
                     withContext(Dispatchers.Main) {
                         openMainActivity(context, AppPrefs.EMPTY_SERVER_DIALOG)
                     }
+                } else {
+                    context.showVpnStartFeedback(result = result)
                 }
             } catch (e: Exception) {
                 Log.e(TAG, "Failed to start VPN from widget", e)

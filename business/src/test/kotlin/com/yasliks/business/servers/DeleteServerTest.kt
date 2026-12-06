@@ -109,6 +109,8 @@ class DeleteServerTest {
             server: SavedServer,
             disconnectText: String,
         ) = error("Unexpected VPN start")
+        override suspend fun startAutomatically(disconnectText: String) = error("Unexpected automatic VPN start")
+        override suspend fun startLastServer(disconnectText: String) = error("Unexpected VPN start")
         override fun stop() {
             commands.add("stop")
         }

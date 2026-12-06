@@ -1,10 +1,9 @@
-package com.yasliks.easy_hiddify_vpn.feature.apps
+package com.yasliks.easy_hiddify_vpn.data.apps
 
 import com.yas.database.repo.AppsRepo
 import com.yasliks.business.apps.AppSelectionGate
 import com.yasliks.business.apps.AppsRepository
 import com.yasliks.business.apps.InstalledApp
-import com.yasliks.easy_hiddify_vpn.utils.InstalledAppsSync
 import com.yasliks.hiddify_library_lib.EasyHiddify
 import kotlinx.collections.immutable.toImmutableList
 import kotlinx.coroutines.flow.combine

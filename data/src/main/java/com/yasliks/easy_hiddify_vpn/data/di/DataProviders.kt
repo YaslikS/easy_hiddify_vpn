@@ -1,0 +1,40 @@
+package com.yasliks.easy_hiddify_vpn.data.di
+
+import android.content.Context
+import androidx.datastore.core.DataStore
+import com.yas.database.repo.AppsRepo
+import com.yas.database.repo.ServerRepo
+import com.yas.database.utils.settingsDataStore
+import com.yasliks.business.apps.AppSelectionGate
+import com.yasliks.database.data.SettingsData
+import com.yasliks.hiddify_library_lib.EasyHiddify
+import dagger.Module
+import dagger.Provides
+import dagger.hilt.InstallIn
+import dagger.hilt.android.qualifiers.ApplicationContext
+import dagger.hilt.components.SingletonComponent
+import javax.inject.Singleton
+
+@Module
+@InstallIn(SingletonComponent::class)
+internal object DataProviders {
+    @Provides
+    @Singleton
+    fun provideEasyHiddify(): EasyHiddify = EasyHiddify.instance
+
+    @Provides
+    @Singleton
+    fun provideAppSelectionGate(): AppSelectionGate = AppSelectionGate()
+
+    @Provides
+    @Singleton
+    fun provideAppsRepo(@ApplicationContext context: Context): AppsRepo = AppsRepo.provide(context)
+
+    @Provides
+    @Singleton
+    fun provideServerRepo(@ApplicationContext context: Context): ServerRepo = ServerRepo.provide(context)
+
+    @Provides
+    @Singleton
+    fun provideDataStore(@ApplicationContext context: Context): DataStore<SettingsData> = context.settingsDataStore
+}

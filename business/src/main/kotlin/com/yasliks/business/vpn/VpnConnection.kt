@@ -12,7 +12,10 @@ interface VpnConnection {
     suspend fun start(
         server: SavedServer,
         disconnectText: String,
-    )
+    ): StartVpnResult
+
+    suspend fun startLastServer(disconnectText: String): StartVpnResult
+    suspend fun startAutomatically(disconnectText: String): StartVpnResult?
 
     fun stop()
 }

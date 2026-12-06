@@ -407,11 +407,8 @@ dependencies {
     implementation(libs.androidx.hilt.viewmodel.compose)
     ksp(libs.hilt.compiler)
 
-    implementation(libs.androidx.datastore)
-    implementation(libs.androidx.datastore.core)
-
-    implementation(project(":database"))
     implementation(project(":business"))
+    implementation(project(":data"))
     implementation(project(":uikit"))
     // external dependence
     implementation(project(":easy_hiddify_lib"))

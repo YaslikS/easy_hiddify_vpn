@@ -6,7 +6,7 @@ import android.app.ActivityManager
 import android.os.Build
 import android.os.Process
 import androidx.core.content.getSystemService
-import com.yasliks.easy_hiddify_vpn.utils.InstalledAppsSync
+import com.yasliks.easy_hiddify_vpn.data.apps.InstalledAppsSync
 import dagger.Lazy
 import com.yasliks.hiddify_library_lib.EasyHiddify
 import dagger.hilt.android.HiltAndroidApp

@@ -7,10 +7,10 @@ import androidx.activity.ComponentActivity
 import androidx.lifecycle.lifecycleScope
 import com.yasliks.easy_hiddify_vpn.R
 import com.yasliks.easy_hiddify_vpn.prefs.AppPrefs
-import com.yasliks.easy_hiddify_vpn.utils.StartVpnResult
-import com.yasliks.easy_hiddify_vpn.utils.VpnStarter
+import com.yasliks.business.vpn.StartVpnResult
+import com.yasliks.business.vpn.VpnConnection
+import com.yasliks.easy_hiddify_vpn.ui.showVpnStartFeedback
 import com.yasliks.easy_hiddify_vpn.utils.hasVpnStartPermissions
-import com.yasliks.hiddify_library_lib.EasyHiddify
 import dagger.hilt.android.AndroidEntryPoint
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.launch
@@ -20,10 +20,8 @@ import javax.inject.Inject
 class QuickConnectActivity : ComponentActivity() {
 
     @Inject
-    lateinit var vpnStarter: VpnStarter
+    lateinit var vpn: VpnConnection
 
-    @Inject
-    lateinit var hiddify: EasyHiddify
     private var handled = false
 
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -49,21 +47,19 @@ class QuickConnectActivity : ComponentActivity() {
     }
 
     private suspend fun toggleVpn() {
-        if (hiddify.state.connectionState.value.isTransitioning) return
-        if (hiddify.state.connected.value) {
-            vpnStarter.stopVpn(hiddify = hiddify)
+        val status = vpn.currentStatus()
+        if (status.phase.isTransitioning) return
+        if (status.connected) {
+            vpn.stop()
             return
         }
         if (!hasVpnStartPermissions()) {
             openMainActivity(extra = AppPrefs.SHOW_PERMISSION_DIALOG)
             return
         }
-        when (vpnStarter.startLastServer(
-            hiddify = hiddify,
-            disconnectText = getString(R.string.push_button_text),
-        )) {
+        when (val result = vpn.startLastServer(disconnectText = getString(R.string.push_button_text))) {
             StartVpnResult.NoServers -> openMainActivity(extra = AppPrefs.EMPTY_SERVER_DIALOG)
-            else -> Unit
+            else -> showVpnStartFeedback(result = result)
         }
     }
 

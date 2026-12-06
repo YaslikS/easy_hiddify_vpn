@@ -1,4 +1,4 @@
-package com.yasliks.easy_hiddify_vpn.feature.servers
+package com.yasliks.easy_hiddify_vpn.data.servers
 
 import com.yasliks.business.servers.LatencyProbe
 import com.yasliks.business.servers.LatencyStatus

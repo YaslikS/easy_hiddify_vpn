@@ -9,11 +9,11 @@ import android.service.quicksettings.TileService
 import com.yasliks.easy_hiddify_vpn.base.MainActivity
 import com.yasliks.easy_hiddify_vpn.R
 import com.yasliks.easy_hiddify_vpn.prefs.AppPrefs
-import com.yasliks.easy_hiddify_vpn.utils.StartVpnResult
-import com.yasliks.easy_hiddify_vpn.utils.VpnStarter
+import com.yasliks.business.vpn.StartVpnResult
+import com.yasliks.business.vpn.VpnConnection
+import com.yasliks.easy_hiddify_vpn.ui.showVpnStartFeedback
 import com.yasliks.easy_hiddify_vpn.utils.hasVpnStartPermissions
-import com.yasliks.hiddify_library_lib.EasyHiddify
-import com.yasliks.hiddify_library_lib.model.VpnConnectionState
+import com.yasliks.business.vpn.ConnectionPhase
 import dagger.hilt.android.AndroidEntryPoint
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -28,10 +28,7 @@ import javax.inject.Inject
 class VpnTileService : TileService() {
 
     @Inject
-    lateinit var vpnStarter: VpnStarter
-
-    @Inject
-    lateinit var hiddify: EasyHiddify
+    lateinit var vpn: VpnConnection
 
     private val serviceScope = CoroutineScope(Dispatchers.Main.immediate + SupervisorJob())
     private var stateJob: Job? = null
@@ -40,10 +37,10 @@ class VpnTileService : TileService() {
         super.onStartListening()
         stateJob?.cancel()
         stateJob = serviceScope.launch {
-            hiddify.state.connectionState.collect { state ->
+            vpn.status.collect { status ->
                 updateTileState(
-                    connectionState = state,
-                    isConnected = hiddify.state.connected.value,
+                    connectionState = status.phase,
+                    isConnected = status.connected,
                 )
             }
         }
@@ -60,12 +57,12 @@ class VpnTileService : TileService() {
     }
 
     private fun updateTileState(
-        connectionState: VpnConnectionState,
+        connectionState: ConnectionPhase,
         isConnected: Boolean,
     ) {
         val tile = qsTile ?: return
         if (connectionState.isTransitioning) {
-            val label = if (connectionState == VpnConnectionState.CONNECTING) {
+            val label = if (connectionState == ConnectionPhase.CONNECTING) {
                 R.string.vpn_connecting
             } else {
                 R.string.vpn_disconnecting
@@ -119,11 +116,11 @@ class VpnTileService : TileService() {
 
     override fun onClick() {
         super.onClick()
-        if (hiddify.state.connectionState.value.isTransitioning) return
-        val isConnected = hiddify.state.connected.value
+        val status = vpn.currentStatus()
+        if (status.phase.isTransitioning) return
 
-        if (isConnected) {
-            vpnStarter.stopVpn(hiddify = hiddify)
+        if (status.connected) {
+            vpn.stop()
         } else {
             if (!hasVpnStartPermissions()) {
                 serviceScope.launch {
@@ -133,12 +130,11 @@ class VpnTileService : TileService() {
             }
 
             serviceScope.launch(context = Dispatchers.IO) {
-                val result = vpnStarter.startLastServer(
-                    hiddify = hiddify,
-                    disconnectText = getString(R.string.push_button_text),
-                )
+                val result = vpn.startLastServer(disconnectText = getString(R.string.push_button_text))
                 if (result is StartVpnResult.NoServers) {
                     openMainActivity(reason = AppPrefs.EMPTY_SERVER)
+                } else {
+                    showVpnStartFeedback(result = result)
                 }
             }
         }

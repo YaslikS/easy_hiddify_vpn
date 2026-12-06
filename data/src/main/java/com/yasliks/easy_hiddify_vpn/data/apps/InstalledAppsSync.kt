@@ -1,4 +1,4 @@
-package com.yasliks.easy_hiddify_vpn.utils
+package com.yasliks.easy_hiddify_vpn.data.apps
 
 import android.content.BroadcastReceiver
 import android.content.Context

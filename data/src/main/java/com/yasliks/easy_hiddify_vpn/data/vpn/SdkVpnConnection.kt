@@ -1,11 +1,11 @@
-package com.yasliks.easy_hiddify_vpn.feature.vpn
+package com.yasliks.easy_hiddify_vpn.data.vpn
 
 import com.yasliks.business.servers.SavedServer
 import com.yasliks.business.vpn.ConnectionPhase
+import com.yasliks.business.vpn.StartVpnResult
 import com.yasliks.business.vpn.VpnConnection
 import com.yasliks.business.vpn.VpnStatus
 import com.yasliks.business.vpn.VpnTraffic
-import com.yasliks.easy_hiddify_vpn.utils.VpnStarter
 import com.yasliks.hiddify_library_lib.EasyHiddify
 import com.yasliks.hiddify_library_lib.model.TrafficStats
 import com.yasliks.hiddify_library_lib.model.VpnConnectionState
@@ -14,7 +14,7 @@ import kotlinx.coroutines.flow.map
 import javax.inject.Inject
 
 internal class SdkVpnConnection @Inject constructor(
-    private val hiddify: EasyHiddify,
+    hiddify: EasyHiddify,
     private val starter: VpnStarter,
 ) : VpnConnection {
     private val sdkState = hiddify.state
@@ -45,17 +45,20 @@ internal class SdkVpnConnection @Inject constructor(
     override suspend fun start(
         server: SavedServer,
         disconnectText: String,
-    ) {
-        starter.startServer(
-            hiddify = hiddify,
-            config = server.config,
-            serverName = server.name,
-            serverId = server.id,
-            disconnectText = disconnectText,
-        )
-    }
+    ): StartVpnResult = starter.startServer(
+        config = server.config,
+        serverName = server.name,
+        serverId = server.id,
+        disconnectText = disconnectText,
+    )
 
-    override fun stop() = starter.stopVpn(hiddify = hiddify)
+    override suspend fun startLastServer(disconnectText: String): StartVpnResult =
+        starter.startLastServer(disconnectText = disconnectText)
+
+    override suspend fun startAutomatically(disconnectText: String): StartVpnResult? =
+        starter.startAutomatically(disconnectText = disconnectText)
+
+    override fun stop() = starter.stopVpn()
 
     private fun TrafficStats.toVpnTraffic() = VpnTraffic(
         downloadSpeed = getDownlinkSpeed(),

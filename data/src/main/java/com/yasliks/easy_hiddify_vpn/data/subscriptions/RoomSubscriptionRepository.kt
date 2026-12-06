@@ -1,4 +1,4 @@
-package com.yasliks.easy_hiddify_vpn.feature.subscriptions
+package com.yasliks.easy_hiddify_vpn.data.subscriptions
 
 import com.yas.database.data.ServerDTO
 import com.yas.database.data.SubscriptionDTO
