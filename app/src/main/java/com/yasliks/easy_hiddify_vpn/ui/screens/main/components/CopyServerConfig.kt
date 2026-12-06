@@ -18,7 +18,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.platform.ClipEntry
 import androidx.compose.ui.platform.LocalClipboard
 import androidx.compose.ui.platform.LocalContext
-import com.yas.database.data.ServerDTO
+import com.yasliks.business.servers.SavedServer
 import com.yasliks.easy_hiddify_vpn.R
 import com.yasliks.easy_hiddify_vpn.ui.screens.main.ServerViewModel
 import com.yasliks.easy_hiddify_vpn.utils.ServerConfigLimits
@@ -28,7 +28,7 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
 @Composable
-internal fun rememberCopyServerConfig(viewModel: ServerViewModel): (ServerDTO) -> Unit {
+internal fun rememberCopyServerConfig(viewModel: ServerViewModel): (SavedServer) -> Unit {
     val context = LocalContext.current
     val clipboard = LocalClipboard.current
     val scope = rememberCoroutineScope()

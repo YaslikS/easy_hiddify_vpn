@@ -17,15 +17,14 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.yasliks.easy_hiddify_vpn.R
+import com.yasliks.easy_hiddify_vpn.uikit.theme.VpnTheme
 
 @Composable
 fun TrafficCard(
@@ -37,42 +36,28 @@ fun TrafficCard(
     isConnected: Boolean,
     modifier: Modifier = Modifier,
 ) {
-    val surfaceVariantColor = MaterialTheme.colorScheme.surfaceVariant
-    val onSurfaceColor = MaterialTheme.colorScheme.onSurface
-    val onSurfaceVariantColor = MaterialTheme.colorScheme.onSurfaceVariant
-
-    val targetBgColor = remember(
-        key1 = isConnected,
-        key2 = surfaceVariantColor,
-    ) {
-        if (isConnected) Color.White.copy(alpha = 0.2f) else surfaceVariantColor.copy(alpha = 0.5f)
-    }
-
-    val targetTextColor = remember(
-        key1 = isConnected,
-        key2 = onSurfaceColor,
-    ) {
-        if (isConnected) Color.White else onSurfaceColor
-    }
-
-    val targetTitleColor = remember(
-        key1 = isConnected,
-        key2 = onSurfaceVariantColor,
-    ) {
-        if (isConnected) Color.White.copy(alpha = 0.8f) else onSurfaceVariantColor
-    }
-
-    val targetIconTint = remember(
-        key1 = isConnected,
-        key2 = iconTint,
-    ) {
-        if (isConnected) Color.White else iconTint
-    }
-
-    val bgColor by animateColorAsState(targetBgColor, tween(1000), label = "bgColor")
-    val textColor by animateColorAsState(targetTextColor, tween(1000), label = "textColor")
-    val titleColor by animateColorAsState(targetTitleColor, tween(1000), label = "titleColor")
-    val currentIconTint by animateColorAsState(targetIconTint, tween(1000), label = "iconTint")
+    val bgColor by animateColorAsState(
+        targetValue = if (isConnected) VpnTheme.colors.onConnectedSurface.copy(alpha = 0.14f)
+        else MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f),
+        animationSpec = tween(durationMillis = 1000),
+        label = "bgColor",
+    )
+    val textColor by animateColorAsState(
+        targetValue = if (isConnected) VpnTheme.colors.onConnectedSurface else MaterialTheme.colorScheme.onSurface,
+        animationSpec = tween(durationMillis = 1000),
+        label = "textColor",
+    )
+    val titleColor by animateColorAsState(
+        targetValue = if (isConnected) VpnTheme.colors.onConnectedSurface.copy(alpha = 0.9f)
+        else MaterialTheme.colorScheme.onSurfaceVariant,
+        animationSpec = tween(durationMillis = 1000),
+        label = "titleColor",
+    )
+    val currentIconTint by animateColorAsState(
+        targetValue = if (isConnected) VpnTheme.colors.onConnectedSurface else iconTint,
+        animationSpec = tween(durationMillis = 1000),
+        label = "iconTint",
+    )
 
     Card(
         modifier = modifier,
@@ -96,22 +81,22 @@ fun TrafficCard(
                 Spacer(modifier = Modifier.width(4.dp))
                 Text(
                     text = title,
-                    style = MaterialTheme.typography.labelMedium,
+                    style = VpnTheme.typography.caption,
                     color = titleColor,
                 )
             }
 
             Text(
                 text = speed,
-                style = MaterialTheme.typography.titleSmall,
-                fontWeight = FontWeight.Bold,
+                style = VpnTheme.typography.itemTitle,
+
                 modifier = Modifier.padding(top = 4.dp, bottom = 1.dp),
                 color = textColor,
             )
 
             Text(
                 text = stringResource(R.string.total, total),
-                style = MaterialTheme.typography.labelSmall,
+                style = VpnTheme.typography.captionCompact,
                 color = titleColor,
             )
         }

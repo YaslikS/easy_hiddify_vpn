@@ -15,10 +15,11 @@ import androidx.compose.material3.Scaffold
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalConfiguration
+import com.yasliks.easy_hiddify_vpn.ui.navigation.AppRoute
 
 @Composable
 internal fun AppScaffold(
-    currentRoute: AppRoute,
+    activeTab: AppRoute,
     isConnected: Boolean,
     onNavigate: (AppRoute) -> Unit,
     content: @Composable () -> Unit,
@@ -29,7 +30,7 @@ internal fun AppScaffold(
         bottomBar = {
             if (!showRail) {
                 AppNavigation(
-                    currentRoute = currentRoute,
+                    activeTab = activeTab,
                     isConnected = isConnected,
                     showRail = false,
                     onNavigate = onNavigate,
@@ -40,7 +41,7 @@ internal fun AppScaffold(
         Row(modifier = Modifier.fillMaxSize()) {
             if (showRail) {
                 AppNavigation(
-                    currentRoute = currentRoute,
+                    activeTab = activeTab,
                     isConnected = isConnected,
                     showRail = true,
                     onNavigate = onNavigate,

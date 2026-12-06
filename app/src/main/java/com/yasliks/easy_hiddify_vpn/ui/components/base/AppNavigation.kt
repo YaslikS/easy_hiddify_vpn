@@ -22,10 +22,11 @@ import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.stringResource
+import com.yasliks.easy_hiddify_vpn.ui.navigation.AppRoute
+import com.yasliks.easy_hiddify_vpn.uikit.theme.VpnTheme
 import kotlinx.collections.immutable.persistentListOf
 
 private const val NAVIGATION_ANIMATION_MS = 1400
-private val ConnectedNavigationColor = Color(0xFF4CAF50)
 private val NavigationTabs = persistentListOf(
     BottomNavItem.MainBottomItem,
     BottomNavItem.ApplicationsBottomItem,
@@ -34,34 +35,34 @@ private val NavigationTabs = persistentListOf(
 
 @Composable
 internal fun AppNavigation(
-    currentRoute: AppRoute,
+    activeTab: AppRoute,
     isConnected: Boolean,
     showRail: Boolean,
     onNavigate: (AppRoute) -> Unit,
 ) {
     val palette = MaterialTheme.colorScheme
     val container by animateColorAsState(
-        targetValue = if (isConnected) ConnectedNavigationColor else palette.surface,
+        targetValue = if (isConnected) VpnTheme.colors.connectedSurface else palette.surface,
         animationSpec = tween(durationMillis = NAVIGATION_ANIMATION_MS),
         label = "navigationContainer",
     )
     val indicator by animateColorAsState(
-        targetValue = if (isConnected) Color.White else palette.secondaryContainer,
+        targetValue = if (isConnected) VpnTheme.colors.onConnectedSurface else palette.secondaryContainer,
         animationSpec = tween(durationMillis = NAVIGATION_ANIMATION_MS),
         label = "navigationIndicator",
     )
     val selectedIcon by animateColorAsState(
-        targetValue = if (isConnected) ConnectedNavigationColor else palette.onSecondaryContainer,
+        targetValue = if (isConnected) VpnTheme.colors.connectedSurface else palette.onSecondaryContainer,
         animationSpec = tween(durationMillis = NAVIGATION_ANIMATION_MS),
         label = "navigationSelectedIcon",
     )
     val selectedText by animateColorAsState(
-        targetValue = if (isConnected) Color.White else palette.onSurface,
+        targetValue = if (isConnected) VpnTheme.colors.onConnectedSurface else palette.onSurface,
         animationSpec = tween(durationMillis = NAVIGATION_ANIMATION_MS),
         label = "navigationSelectedText",
     )
     val unselected by animateColorAsState(
-        targetValue = if (isConnected) Color.White.copy(alpha = 0.7f) else palette.onSurfaceVariant,
+        targetValue = if (isConnected) VpnTheme.colors.onConnectedSurface.copy(alpha = 0.7f) else palette.onSurfaceVariant,
         animationSpec = tween(durationMillis = NAVIGATION_ANIMATION_MS),
         label = "navigationUnselected",
     )
@@ -78,7 +79,7 @@ internal fun AppNavigation(
             ) {
                 NavigationTabs.forEach { tab ->
                     NavigationRailItem(
-                        selected = currentRoute.getActiveTab() == tab.appRoute,
+                        selected = activeTab == tab.appRoute,
                         onClick = { onNavigate(tab.appRoute) },
                         icon = { Icon(imageVector = tab.icon, contentDescription = null) },
                         label = { Text(text = stringResource(id = tab.stringId)) },
@@ -97,7 +98,7 @@ internal fun AppNavigation(
         NavigationBar(containerColor = container) {
             NavigationTabs.forEach { tab ->
                 NavigationBarItem(
-                    selected = currentRoute.getActiveTab() == tab.appRoute,
+                    selected = activeTab == tab.appRoute,
                     onClick = { onNavigate(tab.appRoute) },
                     icon = { Icon(imageVector = tab.icon, contentDescription = null) },
                     label = { Text(text = stringResource(id = tab.stringId)) },

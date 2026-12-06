@@ -11,8 +11,8 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.yasliks.easy_hiddify_vpn.R
-import com.yasliks.easy_hiddify_vpn.ui.components.base.ScreenWrapper
-import com.yasliks.easy_hiddify_vpn.ui.components.base.TopBar
+import com.yasliks.easy_hiddify_vpn.uikit.components.ScreenWrapper
+import com.yasliks.easy_hiddify_vpn.uikit.components.TopBar
 import com.yasliks.easy_hiddify_vpn.ui.screens.apps.components.AppsList
 import com.yasliks.easy_hiddify_vpn.ui.screens.apps.components.AppsSearchField
 import com.yasliks.easy_hiddify_vpn.ui.screens.apps.components.AppsTopBarActions
@@ -78,7 +78,7 @@ private fun AppsContent(
                 AppsList(
                     apps = state.apps,
                     isConnected = state.selectionLocked,
-                    onAppClick = { onEvent(AppsEvent.ToggleApp(app = it)) },
+                    onAppClick = { onEvent(AppsEvent.ToggleApp(id = it.id)) },
                     modifier = Modifier
                         .weight(.6f)
                         .statusBarsPadding()
@@ -94,7 +94,7 @@ private fun AppsContent(
                 AppsList(
                     apps = state.apps,
                     isConnected = state.selectionLocked,
-                    onAppClick = { onEvent(AppsEvent.ToggleApp(app = it)) },
+                    onAppClick = { onEvent(AppsEvent.ToggleApp(id = it.id)) },
                     modifier = Modifier.weight(1f, fill = false)
                 )
             }

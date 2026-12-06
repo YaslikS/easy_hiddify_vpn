@@ -1,8 +1,10 @@
 package com.yasliks.easy_hiddify_vpn.ui.screens.settings.model
 
+import com.yasliks.business.settings.VpnSwitch
+
 internal sealed interface SettingsEvent {
     data class Toggle(
-        val setting: Switch,
+        val setting: VpnSwitch,
         val enabled: Boolean,
     ) : SettingsEvent
 
@@ -11,8 +13,4 @@ internal sealed interface SettingsEvent {
     data class ChangeDomains(val value: String) : SettingsEvent
     data class ChangeLogLevel(val value: String) : SettingsEvent
     data object ToggleLanCredentials : SettingsEvent
-
-    enum class Switch {
-        AUTO_START, IPV6, BYPASS_LAN, STRICT_ROUTE, MUX, LOCAL_PROXY, AD_BLOCK, FAKE_IP,
-    }
 }

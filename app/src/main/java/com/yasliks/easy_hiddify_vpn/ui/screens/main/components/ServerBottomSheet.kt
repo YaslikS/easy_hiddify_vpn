@@ -29,11 +29,11 @@ import androidx.compose.ui.platform.LocalClipboard
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.yasliks.easy_hiddify_vpn.R
 import com.yasliks.easy_hiddify_vpn.ui.screens.main.model.ServerEditorState
 import com.yasliks.easy_hiddify_vpn.utils.ServerConfigLimits
+import com.yasliks.easy_hiddify_vpn.uikit.theme.VpnTheme
 import kotlinx.coroutines.launch
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -85,8 +85,7 @@ internal fun ServerBottomSheet(
                 text = stringResource(
                     id = if (draft.serverIdNotNull != 0) R.string.edit_server else R.string.add_server,
                 ),
-                style = MaterialTheme.typography.titleLarge,
-                fontWeight = FontWeight.Bold
+                style = VpnTheme.typography.screenTitle,
             )
 
             if (isLandscape) {

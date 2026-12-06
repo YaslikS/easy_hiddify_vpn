@@ -34,18 +34,19 @@ import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.repeatOnLifecycle
 import com.yasliks.easy_hiddify_vpn.R
-import com.yasliks.easy_hiddify_vpn.feature.subscriptions.toServerDTO
+import com.yasliks.business.servers.SavedServer
 import com.yasliks.business.subscriptions.domain.SubscriptionTitle
-import com.yasliks.easy_hiddify_vpn.ui.components.common.DeleteConfirmationDialog
+import com.yasliks.easy_hiddify_vpn.uikit.components.DeleteConfirmationDialog
 import com.yasliks.easy_hiddify_vpn.ui.components.common.ServerItem
-import com.yasliks.easy_hiddify_vpn.ui.components.common.dividedItems
-import com.yasliks.easy_hiddify_vpn.ui.components.common.listPanel
-import com.yasliks.easy_hiddify_vpn.ui.components.common.listPanelColor
+import com.yasliks.easy_hiddify_vpn.uikit.components.dividedItems
+import com.yasliks.easy_hiddify_vpn.uikit.components.listPanel
+import com.yasliks.easy_hiddify_vpn.uikit.components.listPanelColor
 import com.yasliks.easy_hiddify_vpn.ui.components.common.rememberSubscriptionTime
 import com.yasliks.easy_hiddify_vpn.ui.screens.subscriptionimport.components.SubscriptionExpiry
 import com.yasliks.easy_hiddify_vpn.ui.screens.subscriptionimport.model.ImportError
 import com.yasliks.easy_hiddify_vpn.ui.screens.subscriptionimport.model.ImportEvent
 import com.yasliks.easy_hiddify_vpn.ui.screens.subscriptionimport.model.ImportUiState
+import com.yasliks.easy_hiddify_vpn.uikit.theme.VpnTheme
 
 @Composable
 internal fun ImportRoute(viewModel: ImportViewModel) {
@@ -96,7 +97,7 @@ private fun ImportSheet(
         ) {
             Text(
                 text = stringResource(id = R.string.import_servers),
-                style = MaterialTheme.typography.titleLarge,
+                style = VpnTheme.typography.screenTitle,
             )
             if (state.draft.preview == null) {
                 OutlinedTextField(
@@ -125,14 +126,19 @@ private fun ImportSheet(
                         items = state.draft.preview.servers,
                         key = { it.config },
                     ) { server ->
-                        ServerItem(server = server.toServerDTO())
+                        ServerItem(
+                            server = SavedServer(
+                                name = server.name,
+                                config = server.config,
+                            ),
+                        )
                     }
                 } else if (state.subscriptions.isNotEmpty()) {
                     item {
                         Text(
                             text = stringResource(id = R.string.import_subscriptions),
                             modifier = Modifier.padding(all = 12.dp),
-                            style = MaterialTheme.typography.titleMedium,
+                            style = VpnTheme.typography.sectionTitle,
                         )
                     }
                     dividedItems(

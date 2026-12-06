@@ -1,16 +1,19 @@
 package com.yasliks.easy_hiddify_vpn.extensions
 
 import android.app.Activity
-import androidx.compose.foundation.isSystemInDarkTheme
+import android.content.res.Configuration
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.SideEffect
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalView
 import androidx.core.view.WindowCompat
+import com.yasliks.easy_hiddify_vpn.uikit.theme.VpnTheme
 
 @Composable
 fun SystemBarsManager(isMainScreen: Boolean, isConnected: Boolean) {
     val view = LocalView.current
-    val isDarkTheme = isSystemInDarkTheme()
+    val isDarkTheme = VpnTheme.colors.isDark
+    val isLandscape = LocalConfiguration.current.orientation == Configuration.ORIENTATION_LANDSCAPE
 
     if (!view.isInEditMode) {
         SideEffect {
@@ -19,7 +22,8 @@ fun SystemBarsManager(isMainScreen: Boolean, isConnected: Boolean) {
 
             val useDarkIcons = if (isMainScreen && isConnected) false else !isDarkTheme
             insetsController.isAppearanceLightStatusBars = useDarkIcons
-            insetsController.isAppearanceLightNavigationBars = !isDarkTheme
+            insetsController.isAppearanceLightNavigationBars = !isDarkTheme &&
+                (!isConnected || isLandscape && !isMainScreen)
         }
     }
 }

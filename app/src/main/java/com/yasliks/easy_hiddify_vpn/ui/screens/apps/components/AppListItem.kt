@@ -7,14 +7,14 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.unit.dp
 import coil.compose.AsyncImage
-import com.yas.database.data.AppDTO
-import com.yasliks.easy_hiddify_vpn.ui.components.common.ToggleListItem
+import com.yasliks.business.apps.InstalledApp
+import com.yasliks.easy_hiddify_vpn.uikit.components.ToggleListItem
 
 @Composable
 fun AppListItem(
-    app: AppDTO,
+    app: InstalledApp,
     isConnected: Boolean,
-    onAppClick: (AppDTO) -> Unit,
+    onAppClick: (InstalledApp) -> Unit,
     modifier: Modifier = Modifier,
 ) {
     ToggleListItem(

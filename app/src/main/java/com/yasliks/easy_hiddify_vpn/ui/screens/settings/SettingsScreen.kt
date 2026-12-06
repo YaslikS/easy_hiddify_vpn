@@ -13,9 +13,10 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.yasliks.easy_hiddify_vpn.R
 import com.yasliks.easy_hiddify_vpn.ui.screens.settings.model.SettingsEvent
 import com.yasliks.easy_hiddify_vpn.ui.screens.settings.model.SettingsUiState
-import com.yasliks.easy_hiddify_vpn.ui.components.base.ScreenWrapper
-import com.yasliks.easy_hiddify_vpn.ui.components.base.TopBar
+import com.yasliks.easy_hiddify_vpn.uikit.components.ScreenWrapper
+import com.yasliks.easy_hiddify_vpn.uikit.components.TopBar
 import com.yasliks.easy_hiddify_vpn.ui.screens.settings.components.SettingsListContent
+import com.yasliks.easy_hiddify_vpn.uikit.theme.VpnTheme
 
 @Composable
 internal fun SettingsRoute(
@@ -54,7 +55,7 @@ private fun SettingsContent(
                     Spacer(modifier = Modifier.height(16.dp))
                     Text(
                         text = stringResource(R.string.settings_reconnect_warning),
-                        style = MaterialTheme.typography.bodySmall,
+                        style = VpnTheme.typography.caption,
                         color = MaterialTheme.colorScheme.error,
                         modifier = Modifier.padding(horizontal = 16.dp),
                     )

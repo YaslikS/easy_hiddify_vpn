@@ -20,11 +20,11 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
-import com.yas.database.data.AppDTO
+import com.yasliks.business.apps.InstalledApp
 import com.yasliks.easy_hiddify_vpn.R
-import com.yasliks.easy_hiddify_vpn.ui.components.common.dividedItems
-import com.yasliks.easy_hiddify_vpn.ui.components.common.listPanel
-import com.yasliks.easy_hiddify_vpn.ui.components.common.listPanelColor
+import com.yasliks.easy_hiddify_vpn.uikit.components.dividedItems
+import com.yasliks.easy_hiddify_vpn.uikit.components.listPanel
+import com.yasliks.easy_hiddify_vpn.uikit.components.listPanelColor
 import com.yasliks.easy_hiddify_vpn.ui.screens.apps.model.AppsFilter
 import kotlinx.collections.immutable.ImmutableList
 
@@ -144,9 +144,9 @@ internal fun AppsSearchField(
 
 @Composable
 internal fun AppsList(
-    apps: ImmutableList<AppDTO>?,
+    apps: ImmutableList<InstalledApp>?,
     isConnected: Boolean,
-    onAppClick: (AppDTO) -> Unit,
+    onAppClick: (InstalledApp) -> Unit,
     modifier: Modifier = Modifier,
 ) {
     if (apps == null) {

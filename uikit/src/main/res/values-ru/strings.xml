@@ -1,0 +1,5 @@
+<resources>
+    <string name="uikit_delete">Удалить</string>
+    <string name="uikit_cancel">Отмена</string>
+    <string name="uikit_ok">ОК</string>
+</resources>

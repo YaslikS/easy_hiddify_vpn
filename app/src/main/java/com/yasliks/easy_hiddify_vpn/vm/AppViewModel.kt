@@ -2,7 +2,6 @@ package com.yasliks.easy_hiddify_vpn.vm
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
-import com.yasliks.easy_hiddify_vpn.ui.components.base.AppRoute
 import com.yasliks.easy_hiddify_vpn.ui.model.AppUiState
 import com.yasliks.hiddify_library_lib.EasyHiddify
 import dagger.hilt.android.lifecycle.HiltViewModel
@@ -26,10 +25,6 @@ internal class AppViewModel @Inject constructor(hiddify: EasyHiddify) : ViewMode
         started = SharingStarted.WhileSubscribed(stopTimeoutMillis = 5_000),
         initialValue = screenState.value,
     )
-
-    fun navigateTo(route: AppRoute) {
-        screenState.update { it.copy(currentRoute = route) }
-    }
 
     fun setShowPermissionDialog(show: Boolean) {
         screenState.update { it.copy(showPermissionDialog = show) }

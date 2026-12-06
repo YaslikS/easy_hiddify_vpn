@@ -7,9 +7,10 @@ import androidx.compose.material.icons.filled.NetworkCheck
 import androidx.compose.material.icons.filled.Settings
 import androidx.compose.ui.graphics.vector.ImageVector
 import com.yasliks.easy_hiddify_vpn.R
+import com.yasliks.easy_hiddify_vpn.ui.navigation.AppRoute
 
 
-sealed class BottomNavItem(
+internal sealed class BottomNavItem(
     val appRoute: AppRoute,
     @StringRes val stringId: Int,
     val icon: ImageVector,
@@ -27,7 +28,7 @@ sealed class BottomNavItem(
     )
 
     data object SettingsBottomItem : BottomNavItem(
-        appRoute = AppRoute.Settings,
+        appRoute = AppRoute.SettingsGraph,
         stringId = R.string.settings,
         icon = Icons.Default.Settings,
     )

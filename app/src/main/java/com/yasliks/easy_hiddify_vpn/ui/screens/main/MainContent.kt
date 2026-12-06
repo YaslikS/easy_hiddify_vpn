@@ -11,13 +11,12 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.layout.positionInRoot
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.dp
-import com.yasliks.easy_hiddify_vpn.ui.components.base.ScreenWrapper
+import com.yasliks.easy_hiddify_vpn.uikit.components.ScreenWrapper
 import com.yasliks.easy_hiddify_vpn.ui.screens.main.components.MainScreenLayout
 import com.yasliks.easy_hiddify_vpn.ui.screens.main.components.ServerBottomSheet
 import com.yasliks.easy_hiddify_vpn.ui.screens.main.components.ServersHeaderSection
@@ -26,6 +25,7 @@ import com.yasliks.easy_hiddify_vpn.ui.screens.main.components.ServersListSectio
 import com.yasliks.easy_hiddify_vpn.ui.screens.main.components.VpnControlPanel
 import com.yasliks.easy_hiddify_vpn.ui.screens.main.model.MainEvent
 import com.yasliks.easy_hiddify_vpn.ui.screens.main.model.MainUiState
+import com.yasliks.easy_hiddify_vpn.uikit.theme.VpnTheme
 import kotlin.math.hypot
 
 @Composable
@@ -67,22 +67,23 @@ internal fun MainContent(
         label = "reveal"
     )
 
+    val connectedSurface = VpnTheme.colors.connectedSurface
     val onSurfaceColor = MaterialTheme.colorScheme.onSurface
     val primaryColor = MaterialTheme.colorScheme.primary
     val outlineColor = MaterialTheme.colorScheme.outline
 
     val mainTextColor by animateColorAsState(
-        targetValue = if (state.connected) Color.White else onSurfaceColor,
+        targetValue = if (state.connected) VpnTheme.colors.onConnectedSurface else onSurfaceColor,
         animationSpec = tween(durationMillis = 1000),
         label = "mainText",
     )
     val buttonContentColor by animateColorAsState(
-        targetValue = if (state.connected) Color.White else primaryColor,
+        targetValue = if (state.connected) VpnTheme.colors.onConnectedSurface else primaryColor,
         animationSpec = tween(durationMillis = 1000),
         label = "btnContent",
     )
     val buttonBorderColor by animateColorAsState(
-        targetValue = if (state.connected) Color.White.copy(alpha = 0.5f) else outlineColor,
+        targetValue = if (state.connected) VpnTheme.colors.onConnectedSurface.copy(alpha = 0.5f) else outlineColor,
         animationSpec = tween(durationMillis = 1000),
         label = "btnBorder",
     )
@@ -100,7 +101,7 @@ internal fun MainContent(
                     } else {
                         Offset(size.width / 2f, size.height / 2f)
                     }
-                    drawCircle(Color(0xFF4CAF50), animatedRadius, centerOffset)
+                    drawCircle(connectedSurface, animatedRadius, centerOffset)
                 }
         ) {
             Box(

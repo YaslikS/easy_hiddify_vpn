@@ -21,21 +21,20 @@ import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.layout.positionInRoot
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.yasliks.easy_hiddify_vpn.R
-import com.yasliks.hiddify_library_lib.model.VpnConnectionState
+import com.yasliks.easy_hiddify_vpn.uikit.theme.VpnTheme
+import com.yasliks.business.vpn.ConnectionPhase
 
 @Composable
 internal fun VpnControlPanel(
     isConnected: Boolean,
-    connectionState: VpnConnectionState,
+    connectionState: ConnectionPhase,
     serverName: String?,
     onToggle: () -> Unit,
     onButtonPositioned: (Offset) -> Unit,
@@ -43,7 +42,7 @@ internal fun VpnControlPanel(
 ) {
     val colors = MaterialTheme.colorScheme
     val containerColor by animateColorAsState(
-        targetValue = if (isConnected) Color.Black.copy(alpha = 0.2f) else colors.surfaceContainer,
+        targetValue = if (isConnected) VpnTheme.colors.connectedOverlay else colors.surfaceContainer,
         animationSpec = tween(durationMillis = 500),
         label = "vpnControlContainer",
     )
@@ -118,7 +117,7 @@ private fun VpnControlLayout(
 @Composable
 private fun VpnConnectionDetails(
     isConnected: Boolean,
-    connectionState: VpnConnectionState,
+    connectionState: ConnectionPhase,
     serverName: String?,
     centered: Boolean,
 ) {
@@ -129,7 +128,7 @@ private fun VpnConnectionDetails(
     ) {
         Row(
             modifier = Modifier.background(
-                color = if (isConnected) Color.Black.copy(alpha = 0.2f) else colors.surfaceContainerHighest,
+                color = if (isConnected) VpnTheme.colors.connectedOverlay else colors.surfaceContainerHighest,
                 shape = RoundedCornerShape(12.dp),
             ).padding(
                 horizontal = 8.dp,
@@ -140,20 +139,20 @@ private fun VpnConnectionDetails(
         ) {
             Box(
                 modifier = Modifier.size(6.dp).background(
-                    color = if (isConnected) Color.White else colors.primary,
+                    color = if (isConnected) VpnTheme.colors.onConnectedSurface else colors.primary,
                     shape = CircleShape,
                 ),
             )
             Text(
                 text = stringResource(id = when (connectionState) {
-                    VpnConnectionState.CONNECTING -> R.string.vpn_connecting
-                    VpnConnectionState.DISCONNECTING -> R.string.vpn_disconnecting
-                    VpnConnectionState.FAILED -> R.string.vpn_connection_failed
-                    VpnConnectionState.CONNECTED -> R.string.status_secure
-                    VpnConnectionState.DISCONNECTED -> R.string.status_ready
+                    ConnectionPhase.CONNECTING -> R.string.vpn_connecting
+                    ConnectionPhase.DISCONNECTING -> R.string.vpn_disconnecting
+                    ConnectionPhase.FAILED -> R.string.vpn_connection_failed
+                    ConnectionPhase.CONNECTED -> R.string.status_secure
+                    ConnectionPhase.DISCONNECTED -> R.string.status_ready
                 }),
-                style = MaterialTheme.typography.labelSmall,
-                color = if (isConnected) Color.White else colors.onSurfaceVariant,
+                style = VpnTheme.typography.captionCompact,
+                color = if (isConnected) VpnTheme.colors.onConnectedSurface else colors.onSurfaceVariant,
                 maxLines = 3,
                 overflow = TextOverflow.Ellipsis,
                 modifier = Modifier.weight(weight = 1f, fill = false),
@@ -162,9 +161,9 @@ private fun VpnConnectionDetails(
         if (serverName != null) {
             Text(
                 text = serverName,
-                style = MaterialTheme.typography.titleLarge,
-                fontWeight = FontWeight.SemiBold,
-                color = if (isConnected) Color.White else colors.onSurface,
+                style = VpnTheme.typography.screenTitle,
+
+                color = if (isConnected) VpnTheme.colors.onConnectedSurface else colors.onSurface,
                 textAlign = if (centered) TextAlign.Center else TextAlign.Start,
                 maxLines = 3,
                 overflow = TextOverflow.Ellipsis,

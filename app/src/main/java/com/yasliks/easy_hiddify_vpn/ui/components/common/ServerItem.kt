@@ -28,14 +28,14 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
-import com.yas.database.data.ServerDTO
+import com.yasliks.business.servers.SavedServer
 import com.yasliks.easy_hiddify_vpn.R
-import com.yasliks.easy_hiddify_vpn.ui.screens.main.components.SwipeActionRow
-import com.yasliks.easy_hiddify_vpn.utils.LatencyStatus
+import com.yasliks.easy_hiddify_vpn.uikit.components.ListItemRow
+import com.yasliks.easy_hiddify_vpn.uikit.components.SwipeActionRow
+import com.yasliks.business.servers.LatencyStatus
+import com.yasliks.easy_hiddify_vpn.uikit.theme.VpnTheme
 
 internal data class ServerItemActions(
     val onConnect: () -> Unit,
@@ -46,7 +46,7 @@ internal data class ServerItemActions(
 
 @Composable
 internal fun ServerItem(
-    server: ServerDTO,
+    server: SavedServer,
     actions: ServerItemActions? = null,
     modifier: Modifier = Modifier,
     isSelected: Boolean = false,
@@ -56,12 +56,12 @@ internal fun ServerItem(
 ) {
     val colors = MaterialTheme.colorScheme
     val textColor by animateColorAsState(
-        targetValue = if (isVpnActive) Color.White else colors.onSurface,
+        targetValue = if (isVpnActive) VpnTheme.colors.onConnectedSurface else colors.onSurface,
         animationSpec = tween(durationMillis = 1000),
         label = "serverTextColor",
     )
     val secondaryTextColor by animateColorAsState(
-        targetValue = if (isVpnActive) Color.White.copy(alpha = 0.8f) else colors.onSurfaceVariant,
+        targetValue = if (isVpnActive) VpnTheme.colors.onConnectedSurface.copy(alpha = 0.8f) else colors.onSurfaceVariant,
         animationSpec = tween(durationMillis = 1000),
         label = "serverSecondaryTextColor",
     )
@@ -77,8 +77,8 @@ internal fun ServerItem(
         enabled = actions != null,
         primaryActionEnabled = !isCurrentConnected,
         backgroundColor = when {
-            isCurrentConnected -> Color(0xFF4CAF50).copy(alpha = 0.2f)
-            isSelected && isVpnActive -> Color.White.copy(alpha = 0.1f)
+            isCurrentConnected -> VpnTheme.colors.onConnectedSurface.copy(alpha = 0.18f)
+            isSelected && isVpnActive -> VpnTheme.colors.onConnectedSurface.copy(alpha = 0.1f)
             isSelected -> colors.primary.copy(alpha = 0.15f)
             else -> Color.Transparent
         },
@@ -122,8 +122,7 @@ internal fun ServerItem(
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Text(
                         text = server.config,
-                        style = MaterialTheme.typography.bodySmall,
-                        fontSize = 11.sp,
+                        style = VpnTheme.typography.captionCompact,
                         color = secondaryTextColor,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis,
@@ -133,6 +132,7 @@ internal fun ServerItem(
                     ServerLatencyIndicator(
                         latency = server.pingMs,
                         isPinging = isPinging,
+                        isVpnActive = isVpnActive,
                         color = secondaryTextColor,
                     )
                 }
@@ -158,10 +158,10 @@ private fun ServerAvatar(
             .clip(CircleShape)
             .background(
                 when {
-                    isCurrentConnected -> Color.White
-                    isSelected && isVpnActive -> Color.White.copy(alpha = 0.3f)
+                    isCurrentConnected -> VpnTheme.colors.onConnectedSurface
+                    isSelected && isVpnActive -> VpnTheme.colors.onConnectedSurface.copy(alpha = 0.3f)
                     isSelected -> colors.primary
-                    isVpnActive -> Color.White.copy(alpha = 0.15f)
+                    isVpnActive -> VpnTheme.colors.onConnectedSurface.copy(alpha = 0.15f)
                     else -> colors.secondaryContainer
                 },
             ),
@@ -169,13 +169,13 @@ private fun ServerAvatar(
     ) {
         Text(
             text = initials,
-            style = MaterialTheme.typography.titleSmall,
-            fontWeight = FontWeight.Bold,
+            style = VpnTheme.typography.itemTitle,
+
             color = when {
-                isCurrentConnected -> Color(0xFF4CAF50)
-                isSelected && isVpnActive -> Color.White
+                isCurrentConnected -> VpnTheme.colors.connectedSurface
+                isSelected && isVpnActive -> VpnTheme.colors.onConnectedSurface
                 isSelected -> colors.onPrimary
-                isVpnActive -> Color.White.copy(alpha = 0.7f)
+                isVpnActive -> VpnTheme.colors.onConnectedSurface.copy(alpha = 0.7f)
                 else -> colors.onSecondaryContainer
             },
         )
@@ -193,8 +193,7 @@ private fun ServerItemTitle(
     Row(verticalAlignment = Alignment.CenterVertically) {
         Text(
             text = name,
-            style = MaterialTheme.typography.bodyLarge,
-            fontWeight = FontWeight.Bold,
+            style = VpnTheme.typography.sectionTitle,
             color = color,
             maxLines = 1,
             overflow = TextOverflow.Ellipsis,
@@ -205,12 +204,11 @@ private fun ServerItemTitle(
             Text(
                 text = stringResource(id = if (isCurrentConnected) R.string.connected else R.string.selected_server),
                 color = when {
-                    isCurrentConnected -> Color.White
-                    isVpnActive -> Color.White.copy(alpha = 0.9f)
+                    isCurrentConnected -> VpnTheme.colors.onConnectedSurface
+                    isVpnActive -> VpnTheme.colors.onConnectedSurface.copy(alpha = 0.9f)
                     else -> MaterialTheme.colorScheme.primary
                 },
-                fontSize = 10.sp,
-                fontWeight = FontWeight.Bold,
+                style = VpnTheme.typography.statusLabel,
             )
         }
     }
@@ -220,6 +218,7 @@ private fun ServerItemTitle(
 private fun ServerLatencyIndicator(
     latency: Long,
     isPinging: Boolean,
+    isVpnActive: Boolean,
     color: Color,
 ) {
     if (isPinging) {
@@ -236,12 +235,11 @@ private fun ServerLatencyIndicator(
                 LatencyStatus.FAILED -> stringResource(id = R.string.ping_failed)
                 else -> stringResource(R.string.ping_ms, latency)
             },
-            style = MaterialTheme.typography.labelSmall,
-            fontWeight = FontWeight.Bold,
+            style = VpnTheme.typography.statusLabel,
             color = when (latency) {
-                in 0..150 -> Color(0xFF4CAF50)
-                in 151..300 -> Color(0xFFFF9800)
-                in 301..Long.MAX_VALUE -> Color(0xFFF44336)
+                in 0..150 -> if (isVpnActive) VpnTheme.colors.connectedSuccess else VpnTheme.colors.success
+                in 151..300 -> if (isVpnActive) VpnTheme.colors.connectedWarning else VpnTheme.colors.warning
+                in 301..Long.MAX_VALUE -> if (isVpnActive) VpnTheme.colors.connectedSlow else VpnTheme.colors.slow
                 else -> color
             },
         )

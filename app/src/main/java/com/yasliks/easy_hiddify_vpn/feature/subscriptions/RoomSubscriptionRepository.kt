@@ -50,7 +50,7 @@ internal class RoomSubscriptionRepository @Inject constructor(
     }
 }
 
-internal fun ImportedServer.toServerDTO(): ServerDTO = ServerDTO(
+private fun ImportedServer.toServerDTO(): ServerDTO = ServerDTO(
     name = name,
     config = config,
 )

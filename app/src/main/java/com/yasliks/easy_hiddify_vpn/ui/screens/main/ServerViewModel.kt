@@ -1,29 +1,26 @@
 package com.yasliks.easy_hiddify_vpn.ui.screens.main
 
-import androidx.datastore.core.DataStore
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
-import com.yas.database.data.ServerDTO
-import com.yas.database.repo.ServerRepo
+import com.yasliks.business.servers.DeleteServer
+import com.yasliks.business.servers.MeasureServerLatency
+import com.yasliks.business.servers.SavedServer
+import com.yasliks.business.servers.ServerPreferences
+import com.yasliks.business.servers.ServerRepository
+import com.yasliks.business.servers.resolveSelectedServerId
 import com.yasliks.business.subscriptions.SubscriptionImport
-import com.yasliks.database.data.SettingsData
+import com.yasliks.business.vpn.VpnConnection
+import com.yasliks.business.vpn.VpnStatus
 import com.yasliks.easy_hiddify_vpn.ui.screens.main.model.MainAction
 import com.yasliks.easy_hiddify_vpn.ui.screens.main.model.MainEvent
 import com.yasliks.easy_hiddify_vpn.ui.screens.main.model.MainUiState
 import com.yasliks.easy_hiddify_vpn.ui.screens.main.model.ServerEditorState
-import com.yasliks.easy_hiddify_vpn.utils.LatencyStatus
 import com.yasliks.easy_hiddify_vpn.utils.ServerConfigLimits
-import com.yasliks.easy_hiddify_vpn.utils.VpnStarter
-import com.yasliks.easy_hiddify_vpn.utils.withToggledServerGroup
-import com.yasliks.hiddify_library_lib.EasyHiddify
-import com.yasliks.hiddify_library_lib.utils.HiddifyLatencyTest
-import com.yasliks.hiddify_library_lib.utils.LatencyResult
 import dagger.hilt.android.lifecycle.HiltViewModel
 import javax.inject.Inject
 import kotlinx.collections.immutable.PersistentSet
 import kotlinx.collections.immutable.persistentListOf
 import kotlinx.collections.immutable.persistentSetOf
-import kotlinx.collections.immutable.toPersistentSet
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
@@ -35,10 +32,11 @@ import kotlinx.coroutines.launch
 
 @HiltViewModel
 class ServerViewModel @Inject constructor(
-    private val serverRepo: ServerRepo,
-    private val settings: DataStore<SettingsData>,
-    private val hiddify: EasyHiddify,
-    private val vpnStarter: VpnStarter,
+    private val serverRepo: ServerRepository,
+    private val preferences: ServerPreferences,
+    private val vpn: VpnConnection,
+    private val deleteSavedServer: DeleteServer,
+    private val measureLatency: MeasureServerLatency,
     subscriptionImport: SubscriptionImport,
 ) : ViewModel() {
 
@@ -48,52 +46,30 @@ class ServerViewModel @Inject constructor(
     ) {
         viewModelScope.launch {
             val server = serverRepo.getServer(id = serverId) ?: return@launch
-            vpnStarter.startServer(
-                hiddify = hiddify,
-                config = server.config,
-                serverName = server.name,
-                serverId = server.id,
+            vpn.start(
+                server = server,
                 disconnectText = disconnectText,
             )
         }
-    }
-
-    private fun stopVpn() {
-        vpnStarter.stopVpn(hiddify = hiddify)
     }
 
     private val isPinging = MutableStateFlow(false)
     private val pingingServerIds = MutableStateFlow<PersistentSet<Int>>(persistentSetOf())
     private var pingJob: Job? = null
     private val editor = MutableStateFlow<ServerEditorState?>(null)
-
-    private val connection = hiddify.state
-    private val connectionUpdates = combine(
-        connection.connected,
-        connection.connectionState,
-        connection.activeServerId,
-        connection.activeServerName,
-    ) { connected, phase, activeId, activeName ->
-        MainUiState(
-            connected = connected,
-            connectionState = phase,
-            serviceActiveServerId = activeId,
-            serviceActiveServerName = activeName,
-        )
-    }
+    private val initialTraffic = vpn.currentTraffic()
 
     internal val state = combine(
-        connectionUpdates,
-        serverRepo.getAllFlow(),
-        settings.data,
+        vpn.status,
+        serverRepo.servers,
+        preferences.selection,
         combine(isPinging, pingingServerIds, ::Pair),
         editor,
-    ) { connectionState, servers, storedSettings, (pinging, pingingIds), draft ->
-        connectionState.copy(
+    ) { status, servers, selection, (pinging, pingingIds), draft ->
+        status.toUiState().copy(
             servers = servers,
-            selectedServerId = servers.firstOrNull { it.id == storedSettings.lastServerId }?.id
-                ?: servers.firstOrNull()?.id ?: 0,
-            collapsedGroups = storedSettings.collapsedServerGroupKeysList.toPersistentSet(),
+            selectedServerId = servers.resolveSelectedServerId(preferredId = selection.lastServerId),
+            collapsedGroups = selection.collapsedGroups,
             pingingServerIds = pingingIds,
             isPinging = pinging,
             editor = draft,
@@ -102,18 +78,20 @@ class ServerViewModel @Inject constructor(
         flow = subscriptionImport.subscriptions.onStart { emit(persistentListOf()) },
     ) { mainState, subscriptions ->
         mainState.copy(subscriptions = subscriptions)
-    }.combine(flow = connection.trafficStats) { mainState, traffic ->
+    }.combine(flow = vpn.traffic) { mainState, traffic ->
         mainState.copy(traffic = traffic)
     }.stateIn(
         scope = viewModelScope,
         started = SharingStarted.WhileSubscribed(stopTimeoutMillis = 5_000),
-        initialValue = MainUiState(
-            connected = connection.connected.value,
-            connectionState = connection.connectionState.value,
-            serviceActiveServerId = connection.activeServerId.value,
-            serviceActiveServerName = connection.activeServerName.value,
-            traffic = connection.trafficStats.value,
-        ),
+        initialValue = vpn.currentStatus().toUiState(),
+    )
+
+    private fun VpnStatus.toUiState() = MainUiState(
+        connected = connected,
+        connectionState = phase,
+        serviceActiveServerId = activeServerId,
+        serviceActiveServerName = activeServerName,
+        traffic = initialTraffic,
     )
 
     internal fun onEvent(event: MainEvent): MainAction? {
@@ -137,9 +115,10 @@ class ServerViewModel @Inject constructor(
     }
 
     private fun toggleVpn(): MainAction? {
-        if (connection.connectionState.value.isTransitioning) return null
-        if (connection.connected.value) {
-            stopVpn()
+        val status = vpn.currentStatus()
+        if (status.phase.isTransitioning) return null
+        if (status.connected) {
+            vpn.stop()
             return null
         }
         val selectedId = state.value.selectedServerId
@@ -148,34 +127,20 @@ class ServerViewModel @Inject constructor(
     }
 
     private fun requestConnection(serverId: Int): MainAction? {
-        if (connection.connectionState.value.isTransitioning) return null
-        if (connection.connected.value && serverId == currentActiveServerId()) return null
-        viewModelScope.launch { setLastServerId(id = serverId) }
+        val status = vpn.currentStatus()
+        if (status.phase.isTransitioning) return null
+        if (status.connected && serverId == (status.activeServerId ?: state.value.selectedServerId)) return null
+        viewModelScope.launch { preferences.updateSelectedServer { serverId } }
         return MainAction.RequestConnection(serverId = serverId)
     }
 
-    private fun currentActiveServerId(): Int? =
-        connection.activeServerId.value ?: state.value.activeServerId
-
-    private suspend fun setLastServerId(id: Int) {
-        settings.updateData { currentSettings ->
-            currentSettings.toBuilder()
-                .setLastServerId(id)
-                .build()
-        }
+    private fun toggleServerGroup(key: String) {
+        viewModelScope.launch { preferences.toggleGroup(key = key) }
     }
 
-    fun toggleServerGroup(key: String) {
-        viewModelScope.launch {
-            settings.updateData { currentSettings ->
-                currentSettings.withToggledServerGroup(key = key)
-            }
-        }
-    }
+    suspend fun getServer(id: Int): SavedServer? = serverRepo.getServer(id = id)
 
-    suspend fun getServer(id: Int): ServerDTO? = serverRepo.getServer(id = id)
-
-    fun openEditor(server: ServerDTO? = null) {
+    private fun openEditor(server: SavedServer?) {
         editor.value = ServerEditorState(
             serverId = server?.id,
             name = server?.name.orEmpty(),
@@ -183,19 +148,19 @@ class ServerViewModel @Inject constructor(
         )
     }
 
-    fun changeEditorName(name: String) {
+    private fun changeEditorName(name: String) {
         editor.update { it?.copy(name = name) }
     }
 
-    fun changeEditorConfig(config: String) {
+    private fun changeEditorConfig(config: String) {
         editor.update { it?.copy(config = config) }
     }
 
-    fun closeEditor() {
+    private fun closeEditor() {
         editor.value = null
     }
 
-    fun saveEditor() {
+    private fun saveEditor() {
         val draft = editor.value ?: return
         if (draft.name.isBlank() || draft.config.isBlank()) return
         if (!ServerConfigLimits.fitsDatabase(
@@ -205,56 +170,26 @@ class ServerViewModel @Inject constructor(
         ) return
         closeEditor()
         viewModelScope.launch {
-            if (draft.serverId == null) {
-                serverRepo.insert(data = ServerDTO(
+            serverRepo.save(
+                server = SavedServer(
+                    id = draft.serverIdNotNull,
                     config = draft.config.trim(),
                     name = draft.name.trim(),
-                ))
-            } else {
-                serverRepo.updateServerDetails(
-                    id = draft.serverId,
-                    name = draft.name.trim(),
-                    config = draft.config.trim(),
-                )
-            }
+                ),
+            )
         }
     }
 
-    fun insert(servers: List<ServerDTO>) {
+    private fun deleteServer(server: SavedServer) {
         viewModelScope.launch {
-            serverRepo.insert(items = servers)
+            deleteSavedServer(
+                server = server,
+                selectedServerId = state.value.selectedServerId,
+            )
         }
     }
 
-    private fun deleteServer(server: ServerDTO) {
-        if (connection.connected.value && currentActiveServerId() == server.id) {
-            stopVpn()
-        }
-        viewModelScope.launch {
-            val wasSelected = state.value.selectedServerId == server.id
-            serverRepo.remove(data = server)
-            if (wasSelected) {
-                settings.updateData { current ->
-                    val remaining = serverRepo.getAll()
-                    if (remaining.any { it.id == current.lastServerId }) {
-                        current
-                    } else {
-                        current.toBuilder()
-                            .setLastServerId(remaining.firstOrNull()?.id ?: 0)
-                            .build()
-                    }
-                }
-            }
-        }
-    }
-
-    fun removeAll() {
-        viewModelScope.launch {
-            serverRepo.removeAll()
-        }
-    }
-
-    fun pingAllServers() {
+    private fun pingAllServers() {
         pingJob?.takeIf { !it.isCompleted }?.let {
             it.cancel()
             return
@@ -262,39 +197,10 @@ class ServerViewModel @Inject constructor(
         pingJob = viewModelScope.launch {
             isPinging.value = true
             try {
-                serverRepo.clearPing()
-                val (jsonServers, uriServers) = serverRepo.getAll()
-                    .partition { it.config.trimStart().startsWith(char = '{') }
-                for (batch in uriServers.chunked(size = HiddifyLatencyTest.MAX_BATCH_SIZE)) {
-                    checkBatch(servers = batch)
-                }
-                for (server in jsonServers) {
-                    checkBatch(servers = listOf(element = server))
-                }
+                measureLatency { pending -> pingingServerIds.value = pending }
             } finally {
-                pingingServerIds.value = persistentSetOf()
                 isPinging.value = false
             }
         }
-    }
-
-    private suspend fun checkBatch(servers: List<ServerDTO>) {
-        pingingServerIds.value = servers.map { it.id }.toPersistentSet()
-        hiddify.latency.measureBatch(
-            configs = servers.map { it.config },
-            onResult = { index, result ->
-                val server = servers[index]
-                serverRepo.updatePing(
-                    id = server.id,
-                    config = server.config,
-                    pingMs = when (result) {
-                        is LatencyResult.Reachable -> result.milliseconds.toLong()
-                        LatencyResult.NoResponse -> LatencyStatus.NO_RESPONSE
-                        LatencyResult.Failed -> LatencyStatus.FAILED
-                    },
-                )
-                pingingServerIds.value = pingingServerIds.value.removing(element = server.id)
-            },
-        )
     }
 }

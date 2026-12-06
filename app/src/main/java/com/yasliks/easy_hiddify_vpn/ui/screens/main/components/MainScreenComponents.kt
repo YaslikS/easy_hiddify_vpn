@@ -1,5 +1,6 @@
 package com.yasliks.easy_hiddify_vpn.ui.screens.main.components
 
+import com.yasliks.easy_hiddify_vpn.uikit.components.SwipeActionRow
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.BorderStroke
@@ -28,23 +29,22 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
-import com.yas.database.data.ServerDTO
+import com.yasliks.business.servers.SavedServer
 import com.yasliks.business.subscriptions.domain.Subscription
 import com.yasliks.easy_hiddify_vpn.R
 import com.yasliks.business.subscriptions.domain.SubscriptionTitle
-import com.yasliks.easy_hiddify_vpn.ui.components.common.BaseHorizontalDivider
+import com.yasliks.easy_hiddify_vpn.uikit.components.BaseHorizontalDivider
 import com.yasliks.easy_hiddify_vpn.ui.components.common.ServerItem
 import com.yasliks.easy_hiddify_vpn.ui.components.common.ServerItemActions
-import com.yasliks.easy_hiddify_vpn.ui.components.common.listPanel
-import com.yasliks.easy_hiddify_vpn.ui.components.common.listPanelColor
+import com.yasliks.easy_hiddify_vpn.uikit.components.listPanel
+import com.yasliks.easy_hiddify_vpn.uikit.components.listPanelColor
 import com.yasliks.easy_hiddify_vpn.ui.components.common.rememberSubscriptionTime
 import com.yasliks.easy_hiddify_vpn.ui.components.common.subscriptionRemainingLabel
 import com.yasliks.easy_hiddify_vpn.ui.screens.main.model.ServerGroup
-import com.yasliks.hiddify_library_lib.model.TrafficStats
+import com.yasliks.easy_hiddify_vpn.uikit.theme.VpnTheme
+import com.yasliks.business.vpn.VpnTraffic
 import kotlinx.collections.immutable.ImmutableList
 import kotlinx.collections.immutable.ImmutableSet
 import kotlinx.collections.immutable.toImmutableList
@@ -80,7 +80,7 @@ internal fun MainScreenLayout(
 
 @Composable
 internal fun TrafficSection(
-    traffic: TrafficStats,
+    traffic: VpnTraffic,
     isConnected: Boolean,
 ) {
 
@@ -90,19 +90,19 @@ internal fun TrafficSection(
     ) {
         TrafficCard(
             title = stringResource(R.string.download),
-            speed = traffic.getDownlinkSpeed(),
-            total = traffic.getDownlinkTotal(),
+            speed = traffic.downloadSpeed,
+            total = traffic.downloadTotal,
             icon = Icons.Rounded.ArrowDownward,
-            iconTint = Color(0xFF4CAF50),
+            iconTint = VpnTheme.colors.success,
             isConnected = isConnected,
             modifier = Modifier.weight(1f)
         )
         TrafficCard(
             title = stringResource(R.string.upload),
-            speed = traffic.getUplinkSpeed(),
-            total = traffic.getUplinkTotal(),
+            speed = traffic.uploadSpeed,
+            total = traffic.uploadTotal,
             icon = Icons.Rounded.ArrowUpward,
-            iconTint = Color(0xFF2196F3),
+            iconTint = VpnTheme.colors.upload,
             isConnected = isConnected,
             modifier = Modifier.weight(1f)
         )
@@ -130,11 +130,10 @@ internal fun ServersHeaderSection(
         Row(modifier = Modifier.weight(1f), verticalAlignment = Alignment.CenterVertically) {
             Text(
                 text = stringResource(id = R.string.servers_and_subscriptions),
-                style = MaterialTheme.typography.titleMedium,
+                style = VpnTheme.typography.sectionTitle,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
                 modifier = Modifier.weight(1f, fill = false),
-                fontWeight = FontWeight.Bold,
                 color = mainTextColor
             )
 
@@ -178,7 +177,7 @@ internal fun ServersHeaderSection(
                     modifier = Modifier.size(16.dp),
                 )
                 Spacer(modifier = Modifier.width(4.dp))
-                Text(text = stringResource(id = R.string.add), fontSize = 12.sp, maxLines = 1)
+                Text(text = stringResource(id = R.string.add), style = VpnTheme.typography.caption, maxLines = 1)
             }
             DropdownMenu(
                 expanded = showAddMenu,
@@ -205,7 +204,7 @@ internal fun ServersHeaderSection(
 
 @Composable
 internal fun ServersListSection(
-    servers: ImmutableList<ServerDTO>,
+    servers: ImmutableList<SavedServer>,
     subscriptions: ImmutableList<Subscription>,
     collapsedGroups: ImmutableSet<String>,
     onToggleGroup: (String) -> Unit,
@@ -215,10 +214,10 @@ internal fun ServersListSection(
     effectiveSelectedId: Int,
     activeServerId: Int?,
     isConnected: Boolean,
-    onConnectClick: (ServerDTO) -> Unit,
-    onEditClick: (ServerDTO) -> Unit,
-    onCopyClick: (ServerDTO) -> Unit,
-    onDeleteClick: (ServerDTO) -> Unit,
+    onConnectClick: (SavedServer) -> Unit,
+    onEditClick: (SavedServer) -> Unit,
+    onCopyClick: (SavedServer) -> Unit,
+    onDeleteClick: (SavedServer) -> Unit,
     modifier: Modifier = Modifier,
 ) {
     val groups = remember(servers) {
@@ -254,7 +253,7 @@ internal fun ServersListSection(
                     if (groupIndex > 0 && groups[groupIndex - 1].key in collapsedGroups) {
                         BaseHorizontalDivider(
                             modifier = Modifier.padding(horizontal = 8.dp),
-                            color = if (isConnected) Color.White.copy(alpha = 0.55f)
+                            color = if (isConnected) VpnTheme.colors.onConnectedSurface.copy(alpha = 0.55f)
                             else MaterialTheme.colorScheme.outline.copy(alpha = 0.6f),
                             thickness = 1f,
                         )
@@ -298,7 +297,7 @@ internal fun ServersListSection(
                             fadeOutSpec = tween(durationMillis = 150),
                         )
                         .listPanel(
-                            color = if (isConnected) Color.White.copy(alpha = 0.05f)
+                            color = if (isConnected) VpnTheme.colors.onConnectedSurface.copy(alpha = 0.05f)
                             else MaterialTheme.colorScheme.listPanelColor,
                             shape = RoundedCornerShape(
                                 topStart = if (index == 0) 16.dp else 0.dp,
@@ -358,17 +357,17 @@ private fun ServerGroupHeader(
         Column(modifier = Modifier.weight(1f)) {
             Text(
                 text = title,
-                style = MaterialTheme.typography.titleSmall,
-                color = if (isConnected) Color.White else MaterialTheme.colorScheme.onSurface,
+                style = VpnTheme.typography.itemTitle,
+                color = if (isConnected) VpnTheme.colors.onConnectedSurface else MaterialTheme.colorScheme.onSurface,
                 maxLines = 2,
                 overflow = TextOverflow.Ellipsis,
             )
             if (expiresAt > 0) {
                 Text(
                     text = subscriptionRemainingLabel(expiresAt = expiresAt, now = now),
-                    style = MaterialTheme.typography.bodySmall,
+                    style = VpnTheme.typography.caption,
                     color = when {
-                        isConnected -> Color.White.copy(alpha = 0.85f)
+                        isConnected -> VpnTheme.colors.onConnectedSurface.copy(alpha = 0.85f)
                         expiresAt <= now -> MaterialTheme.colorScheme.error
                         else -> MaterialTheme.colorScheme.onSurfaceVariant
                     },
@@ -378,7 +377,7 @@ private fun ServerGroupHeader(
                         onClick = onRefresh,
                         modifier = Modifier.height(32.dp),
                         colors = ButtonDefaults.textButtonColors(
-                            contentColor = if (isConnected) Color.White else MaterialTheme.colorScheme.primary,
+                            contentColor = if (isConnected) VpnTheme.colors.onConnectedSurface else MaterialTheme.colorScheme.primary,
                         ),
                         contentPadding = PaddingValues(
                             horizontal = 12.dp,
@@ -393,7 +392,7 @@ private fun ServerGroupHeader(
         Icon(
             imageVector = Icons.Default.ExpandMore,
             contentDescription = null,
-            tint = if (isConnected) Color.White else MaterialTheme.colorScheme.onSurface,
+            tint = if (isConnected) VpnTheme.colors.onConnectedSurface else MaterialTheme.colorScheme.onSurface,
             modifier = Modifier.rotate(arrowRotation),
         )
     }

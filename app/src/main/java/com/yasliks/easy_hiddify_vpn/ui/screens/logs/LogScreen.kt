@@ -4,7 +4,6 @@ import android.annotation.SuppressLint
 import android.content.ClipData
 import android.content.res.Configuration
 import android.widget.Toast
-import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.material.icons.Icons
@@ -20,8 +19,8 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.yasliks.easy_hiddify_vpn.R
-import com.yasliks.easy_hiddify_vpn.ui.components.base.ScreenWrapper
-import com.yasliks.easy_hiddify_vpn.ui.components.base.TopBar
+import com.yasliks.easy_hiddify_vpn.uikit.components.ScreenWrapper
+import com.yasliks.easy_hiddify_vpn.uikit.components.TopBar
 import com.yasliks.easy_hiddify_vpn.ui.screens.logs.components.LogsTerminalSection
 import com.yasliks.easy_hiddify_vpn.ui.screens.logs.components.ShareLogsButton
 import com.yasliks.easy_hiddify_vpn.ui.screens.logs.model.LogEvent
@@ -63,7 +62,6 @@ internal fun LogRoute(
         }
     }
 
-    BackHandler(onBack = onBack)
     LogContent(
         state = remember(entries) { LogUiState(entries = entries.toImmutableList()) },
         onEvent = { event ->

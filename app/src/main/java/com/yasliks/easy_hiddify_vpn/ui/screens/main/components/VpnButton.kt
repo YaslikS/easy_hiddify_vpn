@@ -24,10 +24,10 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.scale
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import com.yasliks.easy_hiddify_vpn.R
+import com.yasliks.easy_hiddify_vpn.uikit.theme.VpnTheme
 
 @Composable
 fun VpnButton(
@@ -36,22 +36,7 @@ fun VpnButton(
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    val surfaceVariantColor = MaterialTheme.colorScheme.surfaceVariant
-    val onSurfaceVariantColor = MaterialTheme.colorScheme.onSurfaceVariant
-
-    val targetColor = remember(
-        key1 = isConnected,
-        key2 = surfaceVariantColor,
-    ) {
-        if (isConnected) Color.White else surfaceVariantColor
-    }
-
-    val iconColor = remember(
-        key1 = isConnected,
-        key2 = onSurfaceVariantColor,
-    ) {
-        if (isConnected) Color(0xFF4CAF50) else onSurfaceVariantColor
-    }
+    val iconColor = if (isConnected) VpnTheme.colors.connectedSurface else MaterialTheme.colorScheme.onSurfaceVariant
 
     val pulseTarget = remember(isConnected) {
         if (isConnected) 1.15f else 1f
@@ -62,7 +47,7 @@ fun VpnButton(
     }
 
     val animatedColor by animateColorAsState(
-        targetValue = targetColor,
+        targetValue = if (isConnected) VpnTheme.colors.onConnectedSurface else MaterialTheme.colorScheme.surfaceVariant,
         animationSpec = tween(1000),
         label = "buttonColor",
     )

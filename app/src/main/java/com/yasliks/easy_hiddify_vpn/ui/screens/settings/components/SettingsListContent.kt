@@ -1,5 +1,7 @@
 package com.yasliks.easy_hiddify_vpn.ui.screens.settings.components
 
+import com.yasliks.easy_hiddify_vpn.uikit.components.ItemsGroup
+import com.yasliks.easy_hiddify_vpn.uikit.components.SettingSwitchItem
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -19,15 +21,16 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
+import com.yasliks.business.settings.VpnSwitch
 import com.yasliks.easy_hiddify_vpn.R
-import com.yasliks.easy_hiddify_vpn.ui.components.common.BaseHorizontalDivider
+import com.yasliks.easy_hiddify_vpn.uikit.components.BaseHorizontalDivider
 import com.yasliks.easy_hiddify_vpn.ui.screens.settings.model.LanCredentialsState
 import com.yasliks.easy_hiddify_vpn.ui.screens.settings.model.SettingsEvent
 import com.yasliks.easy_hiddify_vpn.ui.screens.settings.model.SettingsUiState
+import com.yasliks.easy_hiddify_vpn.uikit.theme.VpnTheme
 import com.yasliks.hiddify_library_lib.utils.DnsServerAddress
 import kotlinx.collections.immutable.persistentListOf
 
@@ -44,9 +47,9 @@ internal fun SettingsListContent(
     modifier: Modifier = Modifier,
     contentPadding: PaddingValues = PaddingValues(0.dp),
 ) {
-    var dnsInput by remember(state.dnsServer) { mutableStateOf(state.dnsServer) }
-    var mtuInput by remember(state.mtu) { mutableStateOf(state.mtu.toString()) }
-    var domainsInput by remember(state.customDirectDomains) { mutableStateOf(state.customDirectDomains) }
+    var dnsInput by remember(state.settings.dnsServer) { mutableStateOf(state.settings.dnsServer) }
+    var mtuInput by remember(state.settings.mtu) { mutableStateOf(state.settings.mtu.toString()) }
+    var domainsInput by remember(state.settings.customDirectDomains) { mutableStateOf(state.settings.customDirectDomains) }
 
     val dnsAddress = remember(dnsInput) { DnsServerAddress.normalize(input = dnsInput) }
     val mtuError = mtuInput.toIntOrNull()?.let { it !in MTU_RANGE } ?: true
@@ -62,7 +65,7 @@ internal fun SettingsListContent(
                 ) {
                     Text(
                         text = stringResource(R.string.settings_reconnect_warning),
-                        style = MaterialTheme.typography.bodySmall,
+                        style = VpnTheme.typography.caption,
                         color = MaterialTheme.colorScheme.error,
                     )
                 }
@@ -88,8 +91,7 @@ internal fun SettingsListContent(
                 ) {
                     Text(
                         text = stringResource(R.string.settings_view_logs),
-                        style = MaterialTheme.typography.bodyLarge,
-                        fontWeight = FontWeight.Bold,
+                        style = VpnTheme.typography.sectionTitle,
                         color = MaterialTheme.colorScheme.primary,
                     )
                     Icon(
@@ -107,10 +109,10 @@ internal fun SettingsListContent(
                 SettingSwitchItem(
                     title = stringResource(R.string.settings_auto_start_title),
                     subtitle = stringResource(R.string.settings_auto_start_subtitle),
-                    checked = state.autoStartVpn,
+                    checked = state.settings.autoStartVpn,
                     onCheckedChange = { enabled ->
                         onEvent(SettingsEvent.Toggle(
-                            setting = SettingsEvent.Switch.AUTO_START,
+                            setting = VpnSwitch.AUTO_START,
                             enabled = enabled,
                         ))
                     },
@@ -123,10 +125,10 @@ internal fun SettingsListContent(
                 SettingSwitchItem(
                     title = stringResource(R.string.settings_fake_ip_title),
                     subtitle = stringResource(R.string.settings_fake_ip_subtitle),
-                    checked = state.enableFakeIp,
+                    checked = state.settings.enableFakeIp,
                     onCheckedChange = { enabled ->
                         onEvent(SettingsEvent.Toggle(
-                            setting = SettingsEvent.Switch.FAKE_IP,
+                            setting = VpnSwitch.FAKE_IP,
                             enabled = enabled,
                         ))
                     },
@@ -135,10 +137,10 @@ internal fun SettingsListContent(
                 SettingSwitchItem(
                     title = stringResource(R.string.settings_mux_title),
                     subtitle = stringResource(R.string.settings_mux_subtitle),
-                    checked = state.enableMux,
+                    checked = state.settings.enableMux,
                     onCheckedChange = { enabled ->
                         onEvent(SettingsEvent.Toggle(
-                            setting = SettingsEvent.Switch.MUX,
+                            setting = VpnSwitch.MUX,
                             enabled = enabled,
                         ))
                     },
@@ -147,10 +149,10 @@ internal fun SettingsListContent(
                 SettingSwitchItem(
                     title = stringResource(R.string.settings_ipv6_title),
                     subtitle = stringResource(R.string.settings_ipv6_subtitle),
-                    checked = state.enableIPv6,
+                    checked = state.settings.enableIPv6,
                     onCheckedChange = { enabled ->
                         onEvent(SettingsEvent.Toggle(
-                            setting = SettingsEvent.Switch.IPV6,
+                            setting = VpnSwitch.IPV6,
                             enabled = enabled,
                         ))
                     },
@@ -163,10 +165,10 @@ internal fun SettingsListContent(
                 SettingSwitchItem(
                     title = stringResource(R.string.settings_strict_route_title),
                     subtitle = stringResource(R.string.settings_strict_route_subtitle),
-                    checked = state.strictRoute,
+                    checked = state.settings.strictRoute,
                     onCheckedChange = { enabled ->
                         onEvent(SettingsEvent.Toggle(
-                            setting = SettingsEvent.Switch.STRICT_ROUTE,
+                            setting = VpnSwitch.STRICT_ROUTE,
                             enabled = enabled,
                         ))
                     },
@@ -175,10 +177,10 @@ internal fun SettingsListContent(
                 SettingSwitchItem(
                     title = stringResource(R.string.settings_adblock_title),
                     subtitle = stringResource(R.string.settings_adblock_subtitle),
-                    checked = state.enableAdBlock,
+                    checked = state.settings.enableAdBlock,
                     onCheckedChange = { enabled ->
                         onEvent(SettingsEvent.Toggle(
-                            setting = SettingsEvent.Switch.AD_BLOCK,
+                            setting = VpnSwitch.AD_BLOCK,
                             enabled = enabled,
                         ))
                     },
@@ -187,10 +189,10 @@ internal fun SettingsListContent(
                 SettingSwitchItem(
                     title = stringResource(R.string.settings_bypass_lan_title),
                     subtitle = stringResource(R.string.settings_bypass_lan_subtitle),
-                    checked = state.bypassLan,
+                    checked = state.settings.bypassLan,
                     onCheckedChange = { enabled ->
                         onEvent(SettingsEvent.Toggle(
-                            setting = SettingsEvent.Switch.BYPASS_LAN,
+                            setting = VpnSwitch.BYPASS_LAN,
                             enabled = enabled,
                         ))
                     },
@@ -199,15 +201,15 @@ internal fun SettingsListContent(
                 SettingSwitchItem(
                     title = stringResource(R.string.settings_allow_lan_title),
                     subtitle = stringResource(R.string.settings_allow_lan_subtitle),
-                    checked = state.enableLocalProxy,
+                    checked = state.settings.enableLocalProxy,
                     onCheckedChange = { enabled ->
                         onEvent(SettingsEvent.Toggle(
-                            setting = SettingsEvent.Switch.LOCAL_PROXY,
+                            setting = VpnSwitch.LOCAL_PROXY,
                             enabled = enabled,
                         ))
                     },
                 )
-                if (state.enableLocalProxy) {
+                if (state.settings.enableLocalProxy) {
                     LanProxyCredentialsSection(
                         state = state.credentials,
                         onToggle = { onEvent(SettingsEvent.ToggleLanCredentials) },
@@ -226,8 +228,8 @@ internal fun SettingsListContent(
                 dnsInput = dnsInput,
                 dnsError = dnsAddress == null,
                 onDnsChange = { dnsInput = it },
-                onDnsCommit = remember(dnsAddress, state.dnsServer, onEvent) {
-                    dnsAddress?.takeUnless { it == state.dnsServer }?.let { address ->
+                onDnsCommit = remember(dnsAddress, state.settings.dnsServer, onEvent) {
+                    dnsAddress?.takeUnless { it == state.settings.dnsServer }?.let { address ->
                         { onEvent(SettingsEvent.ChangeDns(value = address)) }
                     }
                 },
@@ -239,7 +241,7 @@ internal fun SettingsListContent(
                         ?.takeIf { value -> value in MTU_RANGE }
                         ?.let { onEvent(SettingsEvent.ChangeMtu(value = it)) }
                 },
-                logLevel = state.logLevel,
+                logLevel = state.settings.logLevel,
                 onLogLevelChange = { onEvent(SettingsEvent.ChangeLogLevel(value = it)) },
             )
         }

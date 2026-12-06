@@ -1,21 +1,29 @@
 package com.yasliks.business.subscriptions
 
 import com.yasliks.business.subscriptions.data.SubscriptionDownload
+import com.yasliks.business.subscriptions.data.SubscriptionContent
 import com.yasliks.business.subscriptions.domain.ImportKind
 import com.yasliks.business.subscriptions.domain.ImportParser
 import com.yasliks.business.subscriptions.domain.ImportPreview
 import com.yasliks.business.subscriptions.domain.ImportRequest
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
+import java.net.URI
 
-class SubscriptionImport(
+class SubscriptionImport internal constructor(
     private val repository: SubscriptionRepository,
+    private val download: suspend (URI) -> SubscriptionContent,
 ) {
+    constructor(repository: SubscriptionRepository) : this(
+        repository = repository,
+        download = { SubscriptionDownload.fetch(source = it) },
+    )
+
     val subscriptions = repository.observeSubscriptions()
 
     suspend fun preview(request: ImportRequest): ImportPreview {
         val content = if (request.isSubscription) {
-            SubscriptionDownload.fetch(source = SubscriptionDownload.parseUrl(input = request.input))
+            download(SubscriptionDownload.parseUrl(input = request.input))
         } else {
             null
         }

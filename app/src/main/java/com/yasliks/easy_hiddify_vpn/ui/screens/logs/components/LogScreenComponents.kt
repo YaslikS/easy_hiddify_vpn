@@ -11,12 +11,10 @@ import androidx.compose.material.icons.filled.Share
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import com.yasliks.easy_hiddify_vpn.R
+import com.yasliks.easy_hiddify_vpn.uikit.theme.VpnTheme
 import com.yasliks.hiddify_library_lib.model.LogItem
 
 @Composable
@@ -30,7 +28,7 @@ internal fun ShareLogsButton(
     ) {
         Icon(Icons.Default.Share, contentDescription = null, modifier = Modifier.size(16.dp))
         Spacer(Modifier.width(6.dp))
-        Text(stringResource(R.string.share_logs), fontSize = 11.sp)
+        Text(stringResource(R.string.share_logs), style = VpnTheme.typography.captionCompact)
     }
 }
 
@@ -42,7 +40,7 @@ internal fun LogsTerminalSection(
 ) {
     Surface(
         modifier = modifier,
-        color = Color(0xFF1E1E1E),
+        color = VpnTheme.colors.terminalSurface,
         shape = RoundedCornerShape(20.dp)
     ) {
         SelectionContainer {
@@ -64,19 +62,14 @@ internal fun LogsTerminalSection(
 
 @Composable
 private fun LogEntryRow(entry: LogItem) {
-    val textColor = remember(entry.level) {
-        when (entry.level) {
-            4 -> Color(0xFFFF5252)
-            3 -> Color(0xFFFFD740)
-            else -> Color.LightGray
-        }
-    }
-
     Text(
         text = entry.message,
-        color = textColor,
-        fontSize = 10.sp,
-        fontFamily = FontFamily.Monospace,
+        color = when (entry.level) {
+            4 -> VpnTheme.colors.terminalError
+            3 -> VpnTheme.colors.terminalWarning
+            else -> VpnTheme.colors.terminalText
+        },
+        style = VpnTheme.typography.terminal,
         modifier = Modifier.padding(bottom = 4.dp)
     )
 }

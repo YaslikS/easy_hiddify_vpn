@@ -92,24 +92,22 @@ class InstalledAppsSync @Inject constructor(
     /**
      * Changes the status of the VPN application
      */
-    suspend fun changeStateApp(app: AppDTO) {
+    suspend fun toggleApp(id: Int) {
         initialSync.await()
         appsMutex.withLock {
-            val savedApp = appsRepo.getAll().firstOrNull { it.id == app.id }
+            val savedApp = appsRepo.getAll().firstOrNull { it.id == id }
                 ?: return@withLock
             appsRepo.insert(data = savedApp.copy(isSelected = !savedApp.isSelected))
         }
     }
 
-    /**
-     * Changes the status of all applications
-     *
-     * @param isSelected state
-     */
-    suspend fun changeAllStateApps(isSelected: Boolean) {
+    suspend fun toggleAll() {
         initialSync.await()
         appsMutex.withLock {
-            appsRepo.insert(items = appsRepo.getAll().map { it.copy(isSelected = isSelected) })
+            val apps = appsRepo.getAll()
+            if (apps.isEmpty()) return@withLock
+            val select = !apps.all { it.isSelected }
+            appsRepo.insert(items = apps.map { it.copy(isSelected = select) })
         }
     }
 
