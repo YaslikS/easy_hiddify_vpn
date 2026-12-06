@@ -389,7 +389,6 @@ dependencies {
     implementation(libs.androidx.material.icons.extended)
     implementation(libs.kotlinx.collections.immutable)
     implementation(libs.coil.compose)
-    implementation(libs.okhttp)
 
     implementation(libs.androidx.core.ktx)
     implementation(libs.androidx.lifecycle.runtime.ktx)
@@ -409,6 +408,7 @@ dependencies {
     implementation(libs.androidx.datastore.core)
 
     implementation(project(":database"))
+    implementation(project(":business"))
     // external dependence
     implementation(project(":easy_hiddify_lib"))
 }

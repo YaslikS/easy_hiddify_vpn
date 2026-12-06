@@ -4,7 +4,7 @@ import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
 import android.util.Log
-import com.yasliks.easy_hiddify_vpn.MainActivity
+import com.yasliks.easy_hiddify_vpn.base.MainActivity
 import com.yasliks.easy_hiddify_vpn.R
 import com.yasliks.easy_hiddify_vpn.prefs.AppPrefs
 import com.yasliks.easy_hiddify_vpn.utils.StartVpnResult

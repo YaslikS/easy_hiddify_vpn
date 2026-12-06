@@ -1,6 +1,5 @@
 package com.yasliks.easy_hiddify_vpn.ui
 
-import androidx.activity.compose.BackHandler
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
@@ -9,96 +8,94 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.yasliks.easy_hiddify_vpn.R
 import com.yasliks.easy_hiddify_vpn.extensions.SystemBarsManager
+import com.yasliks.business.subscriptions.domain.ImportKind
+import com.yasliks.business.subscriptions.domain.ImportRequest
 import com.yasliks.easy_hiddify_vpn.ui.components.base.AppRoute
 import com.yasliks.easy_hiddify_vpn.ui.components.base.AppScaffold
 import com.yasliks.easy_hiddify_vpn.ui.components.common.InfoDialog
-import com.yasliks.easy_hiddify_vpn.ui.screens.AppsScreen
-import com.yasliks.easy_hiddify_vpn.ui.screens.ImportSheet
-import com.yasliks.easy_hiddify_vpn.ui.screens.LogScreen
-import com.yasliks.easy_hiddify_vpn.ui.screens.MainScreen
-import com.yasliks.easy_hiddify_vpn.ui.screens.SettingsScreen
+import com.yasliks.easy_hiddify_vpn.ui.screens.apps.AppsRoute
+import com.yasliks.easy_hiddify_vpn.ui.screens.apps.AppsViewModel
+import com.yasliks.easy_hiddify_vpn.ui.screens.logs.LogRoute
+import com.yasliks.easy_hiddify_vpn.ui.screens.main.MainRoute
+import com.yasliks.easy_hiddify_vpn.ui.screens.main.ServerViewModel
+import com.yasliks.easy_hiddify_vpn.ui.screens.settings.SettingsRoute
+import com.yasliks.easy_hiddify_vpn.ui.screens.settings.SettingsViewModel
+import com.yasliks.easy_hiddify_vpn.ui.screens.subscriptionimport.ImportRoute
+import com.yasliks.easy_hiddify_vpn.ui.screens.subscriptionimport.ImportViewModel
+import com.yasliks.easy_hiddify_vpn.ui.screens.subscriptionimport.model.ImportEvent
 import com.yasliks.easy_hiddify_vpn.ui.theme.EasyHiddifyVpnTheme
-import com.yasliks.easy_hiddify_vpn.vm.AppsViewModel
-import com.yasliks.easy_hiddify_vpn.vm.ImportViewModel
-import com.yasliks.easy_hiddify_vpn.vm.MainViewModel
-import com.yasliks.easy_hiddify_vpn.vm.ServerViewModel
-import com.yasliks.easy_hiddify_vpn.vm.SettingsViewModel
+import com.yasliks.easy_hiddify_vpn.vm.AppViewModel
 import com.yasliks.hiddify_library_lib.EasyHiddify
 
 @Composable
 internal fun AppContent(
     hiddify: EasyHiddify,
-    mainViewModel: MainViewModel,
+    appViewModel: AppViewModel,
     importViewModel: ImportViewModel,
-    onDeleteSubscription: (String) -> Unit,
 ) {
-    val isConnected by hiddify.state.connected.collectAsStateWithLifecycle()
-    val currentRoute by mainViewModel.currentRoute.collectAsStateWithLifecycle()
-    val showPermissionDialog by mainViewModel.showPermissionDialog.collectAsStateWithLifecycle()
-    val showEmptyServerDialog by mainViewModel.showEmptyServerDialog.collectAsStateWithLifecycle()
+    val state by appViewModel.state.collectAsStateWithLifecycle()
 
     SystemBarsManager(
-        isMainScreen = currentRoute == AppRoute.Main,
-        isConnected = isConnected,
+        isMainScreen = state.currentRoute == AppRoute.Main,
+        isConnected = state.isConnected,
     )
-    EasyHiddifyVpnTheme(isConnected = isConnected) {
-        ImportSheet(viewModel = importViewModel)
-        if (showPermissionDialog) {
+    EasyHiddifyVpnTheme(isConnected = state.isConnected) {
+        ImportRoute(viewModel = importViewModel)
+        if (state.showPermissionDialog) {
             InfoDialog(
                 title = stringResource(id = R.string.permission_dialog_title),
                 message = stringResource(id = R.string.permission_dialog_desc),
-                onDismiss = { mainViewModel.setShowPermissionDialog(show = false) },
+                onDismiss = { appViewModel.setShowPermissionDialog(show = false) },
             )
         }
-        if (showEmptyServerDialog) {
+        if (state.showEmptyServerDialog) {
             InfoDialog(
                 title = stringResource(id = R.string.empty_server_dialog_title),
                 message = stringResource(id = R.string.empty_server_dialog_desc),
-                onDismiss = { mainViewModel.setShowEmptyServerDialog(show = false) },
+                onDismiss = { appViewModel.setShowEmptyServerDialog(show = false) },
             )
         }
 
         AppScaffold(
-            currentRoute = currentRoute,
-            isConnected = isConnected,
-            onNavigate = mainViewModel::navigateTo,
+            currentRoute = state.currentRoute,
+            isConnected = state.isConnected,
+            onNavigate = appViewModel::navigateTo,
         ) {
-            when (currentRoute) {
+            when (state.currentRoute) {
                 AppRoute.Main -> {
-                    val disconnectText = stringResource(id = R.string.push_button_text)
-                    MainScreen(
+                    MainRoute(
                         serverViewModel = viewModel<ServerViewModel>(),
-                        hiddify = hiddify,
-                        onImportClick = { importViewModel.open() },
-                        onRefreshSubscription = importViewModel::refreshSubscription,
-                        onDeleteSubscription = onDeleteSubscription,
-                        onStopVpn = { mainViewModel.stopVpn(hiddify = hiddify) },
-                        onStartServer = { config, serverName, serverId ->
-                            mainViewModel.startServer(
-                                hiddify = hiddify,
-                                config = config,
-                                serverName = serverName,
-                                serverId = serverId,
-                                disconnectText = disconnectText,
+                        onImportClick = {
+                            importViewModel.onEvent(
+                                event = ImportEvent.Open(
+                                    request = ImportRequest(
+                                        input = "",
+                                        kind = ImportKind.AUTO,
+                                    ),
+                                ),
                             )
+                        },
+                        onRefreshSubscription = { url ->
+                            importViewModel.onEvent(event = ImportEvent.Refresh(url = url))
+                        },
+                        onDeleteSubscription = { url ->
+                            importViewModel.onEvent(event = ImportEvent.DeleteFromMain(url = url))
                         },
                     )
                 }
-                AppRoute.Apps -> AppsScreen(
-                    hiddify = hiddify,
-                    appsViewModel = viewModel<AppsViewModel>(),
+                AppRoute.Apps -> AppsRoute(
+                    viewModel = viewModel<AppsViewModel>(),
                 )
-                AppRoute.Settings -> SettingsScreen(
+                AppRoute.Settings -> SettingsRoute(
                     viewModel = viewModel<SettingsViewModel>(),
-                    onOpenLogs = { mainViewModel.navigateTo(route = AppRoute.Logs) },
+                    onOpenLogs = { appViewModel.navigateTo(route = AppRoute.Logs) },
                 )
                 AppRoute.Logs -> {
-                    val onBack: () -> Unit = remember(mainViewModel) {
-                        { mainViewModel.navigateTo(route = AppRoute.Settings) }
+                    val onBack: () -> Unit = remember(appViewModel) {
+                        { appViewModel.navigateTo(route = AppRoute.Settings) }
                     }
-                    BackHandler(onBack = onBack)
-                    LogScreen(
-                        hiddify = hiddify,
+                    LogRoute(
+                        logs = hiddify.logger.logs,
                         onBack = onBack,
                     )
                 }

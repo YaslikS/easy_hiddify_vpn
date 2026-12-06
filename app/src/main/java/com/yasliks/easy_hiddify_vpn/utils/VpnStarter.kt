@@ -48,6 +48,18 @@ class VpnStarter @Inject constructor(
 ) {
     private val startLock = Mutex()
 
+    suspend fun startAutomatically(
+        hiddify: EasyHiddify,
+        disconnectText: String,
+    ) {
+        if (settings.data.first().autoStartVpn && !hiddify.state.connected.value) {
+            startLastServer(
+                hiddify = hiddify,
+                disconnectText = disconnectText,
+            )
+        }
+    }
+
     /**
      * Starts the VPN with the given server config.
      */

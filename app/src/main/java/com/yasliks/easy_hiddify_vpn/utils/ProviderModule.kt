@@ -6,7 +6,9 @@ import androidx.datastore.core.DataStore
 import com.yas.database.repo.AppsRepo
 import com.yas.database.repo.ServerRepo
 import com.yas.database.utils.settingsDataStore
+import com.yasliks.business.subscriptions.SubscriptionImport
 import com.yasliks.database.data.SettingsData
+import com.yasliks.easy_hiddify_vpn.feature.subscriptions.RoomSubscriptionRepository
 import com.yasliks.hiddify_library_lib.EasyHiddify
 import dagger.Module
 import dagger.Provides
@@ -35,6 +37,10 @@ object ProviderObject {
     fun provideServerRepo(@ApplicationContext context: Context): ServerRepo {
         return ServerRepo.provide(context)
     }
+
+    @Provides
+    internal fun provideSubscriptionImport(repository: RoomSubscriptionRepository): SubscriptionImport =
+        SubscriptionImport(repository = repository)
 
     @Provides
     @Singleton
