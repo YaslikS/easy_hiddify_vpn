@@ -41,6 +41,8 @@ internal class SettingsViewModel @Inject constructor(
         ),
     )
 
+    fun normalizeDns(input: String): String? = repository.normalizeDns(input = input)
+
     fun onEvent(event: SettingsEvent) {
         when (event) {
             is SettingsEvent.Toggle -> setSwitch(setting = event.setting, enabled = event.enabled)

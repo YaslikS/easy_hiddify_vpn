@@ -6,6 +6,8 @@ import android.content.Intent
 import android.os.Build
 import android.service.quicksettings.Tile
 import android.service.quicksettings.TileService
+import com.yasliks.business.vpn.QuickConnect
+import com.yasliks.business.vpn.QuickConnectResult
 import com.yasliks.easy_hiddify_vpn.base.MainActivity
 import com.yasliks.easy_hiddify_vpn.R
 import com.yasliks.easy_hiddify_vpn.prefs.AppPrefs
@@ -29,6 +31,9 @@ class VpnTileService : TileService() {
 
     @Inject
     lateinit var vpn: VpnConnection
+
+    @Inject
+    lateinit var quickConnect: QuickConnect
 
     private val serviceScope = CoroutineScope(Dispatchers.Main.immediate + SupervisorJob())
     private var stateJob: Job? = null
@@ -116,26 +121,20 @@ class VpnTileService : TileService() {
 
     override fun onClick() {
         super.onClick()
-        val status = vpn.currentStatus()
-        if (status.phase.isTransitioning) return
-
-        if (status.connected) {
-            vpn.stop()
-        } else {
-            if (!hasVpnStartPermissions()) {
-                serviceScope.launch {
-                    openMainActivity(reason = AppPrefs.PERMISSION)
+        serviceScope.launch {
+            when (val action = quickConnect(
+                disconnectText = getString(R.string.push_button_text),
+                hasPermissions = { hasVpnStartPermissions() },
+            )) {
+                QuickConnectResult.PermissionRequired -> openMainActivity(reason = AppPrefs.PERMISSION)
+                is QuickConnectResult.StartAttempt -> {
+                    if (action.result == StartVpnResult.NoServers) {
+                        openMainActivity(reason = AppPrefs.EMPTY_SERVER)
+                    } else {
+                        showVpnStartFeedback(result = action.result)
+                    }
                 }
-                return
-            }
-
-            serviceScope.launch(context = Dispatchers.IO) {
-                val result = vpn.startLastServer(disconnectText = getString(R.string.push_button_text))
-                if (result is StartVpnResult.NoServers) {
-                    openMainActivity(reason = AppPrefs.EMPTY_SERVER)
-                } else {
-                    showVpnStartFeedback(result = result)
-                }
+                QuickConnectResult.Ignored, QuickConnectResult.StopRequested -> Unit
             }
         }
     }

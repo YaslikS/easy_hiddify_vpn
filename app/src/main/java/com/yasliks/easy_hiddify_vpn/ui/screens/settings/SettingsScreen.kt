@@ -30,6 +30,7 @@ internal fun SettingsRoute(
     SettingsContent(
         state = state,
         onEvent = viewModel::onEvent,
+        normalizeDns = viewModel::normalizeDns,
         onOpenLogs = onOpenLogs,
     )
 }
@@ -39,6 +40,7 @@ internal fun SettingsRoute(
 private fun SettingsContent(
     state: SettingsUiState,
     onEvent: (SettingsEvent) -> Unit,
+    normalizeDns: (String) -> String?,
     onOpenLogs: () -> Unit,
 ) {
     val configuration = LocalConfiguration.current
@@ -63,6 +65,7 @@ private fun SettingsContent(
                 SettingsListContent(
                     state = state,
                     onEvent = onEvent,
+                    normalizeDns = normalizeDns,
                     onOpenLogs = onOpenLogs,
                     isLandscapeMode = true,
                     modifier = Modifier
@@ -76,6 +79,7 @@ private fun SettingsContent(
             SettingsListContent(
                 state = state,
                 onEvent = onEvent,
+                normalizeDns = normalizeDns,
                 onOpenLogs = onOpenLogs,
                 isLandscapeMode = false,
                 modifier = Modifier

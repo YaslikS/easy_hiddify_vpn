@@ -4,53 +4,54 @@ import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
 import android.util.Log
+import com.yasliks.business.vpn.QuickConnect
+import com.yasliks.business.vpn.QuickConnectResult
 import com.yasliks.easy_hiddify_vpn.base.MainActivity
 import com.yasliks.easy_hiddify_vpn.R
 import com.yasliks.easy_hiddify_vpn.prefs.AppPrefs
 import com.yasliks.business.vpn.StartVpnResult
-import com.yasliks.business.vpn.VpnConnection
 import com.yasliks.easy_hiddify_vpn.ui.showVpnStartFeedback
 import com.yasliks.easy_hiddify_vpn.utils.hasVpnStartPermissions
 import dagger.hilt.android.AndroidEntryPoint
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.launch
-import kotlinx.coroutines.withContext
 import javax.inject.Inject
 
 @AndroidEntryPoint
 class WidgetActionReceiver : BroadcastReceiver() {
 
     @Inject
-    lateinit var vpn: VpnConnection
+    lateinit var quickConnect: QuickConnect
 
     override fun onReceive(context: Context, intent: Intent) {
         if (intent.action != AppPrefs.RECEIVER_TOGGLE_VPN) return
-        val status = vpn.currentStatus()
-        if (status.phase.isTransitioning) return
-
-        if (status.connected) {
-            vpn.stop()
-            return
-        }
-
-        if (!context.hasVpnStartPermissions()) {
-            openMainActivity(context, AppPrefs.SHOW_PERMISSION_DIALOG)
-            return
-        }
-
         val pendingResult = goAsync()
-        CoroutineScope(SupervisorJob() + Dispatchers.IO).launch {
+        CoroutineScope(Dispatchers.Main.immediate).launch {
             try {
-                val result = vpn.startLastServer(disconnectText = context.getString(R.string.push_button_text))
-                if (result is StartVpnResult.NoServers) {
-                    withContext(Dispatchers.Main) {
-                        openMainActivity(context, AppPrefs.EMPTY_SERVER_DIALOG)
+                when (val action = quickConnect(
+                    disconnectText = context.getString(R.string.push_button_text),
+                    hasPermissions = { context.hasVpnStartPermissions() },
+                )) {
+                    QuickConnectResult.PermissionRequired -> openMainActivity(
+                        context = context,
+                        extra = AppPrefs.SHOW_PERMISSION_DIALOG,
+                    )
+                    is QuickConnectResult.StartAttempt -> {
+                        if (action.result == StartVpnResult.NoServers) {
+                            openMainActivity(
+                                context = context,
+                                extra = AppPrefs.EMPTY_SERVER_DIALOG,
+                            )
+                        } else {
+                            context.showVpnStartFeedback(result = action.result)
+                        }
                     }
-                } else {
-                    context.showVpnStartFeedback(result = result)
+                    QuickConnectResult.Ignored, QuickConnectResult.StopRequested -> Unit
                 }
+            } catch (cancelled: CancellationException) {
+                throw cancelled
             } catch (e: Exception) {
                 Log.e(TAG, "Failed to start VPN from widget", e)
             } finally {

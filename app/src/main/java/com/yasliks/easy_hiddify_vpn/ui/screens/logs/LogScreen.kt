@@ -25,20 +25,21 @@ import com.yasliks.easy_hiddify_vpn.ui.screens.logs.components.LogsTerminalSecti
 import com.yasliks.easy_hiddify_vpn.ui.screens.logs.components.ShareLogsButton
 import com.yasliks.easy_hiddify_vpn.ui.screens.logs.model.LogEvent
 import com.yasliks.easy_hiddify_vpn.ui.screens.logs.model.LogUiState
-import com.yasliks.hiddify_library_lib.model.LogItem
-import kotlinx.collections.immutable.toImmutableList
-import kotlinx.coroutines.flow.StateFlow
+import com.yasliks.business.vpn.VpnLogEntry
+import kotlinx.collections.immutable.persistentListOf
+import kotlinx.collections.immutable.ImmutableList
+import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.launch
 
 @Composable
 internal fun LogRoute(
-    logs: StateFlow<List<LogItem>>,
+    logs: Flow<ImmutableList<VpnLogEntry>>,
     onBack: () -> Unit,
 ) {
     val context = LocalContext.current
     val clipboard = LocalClipboard.current
     val scope = rememberCoroutineScope()
-    val entries by logs.collectAsStateWithLifecycle()
+    val entries by logs.collectAsStateWithLifecycle(initialValue = persistentListOf())
 
     @SuppressLint("LocalContextGetResourceValueCall")
     val shareLogsAction: () -> Unit = remember(context, clipboard, scope) {
@@ -63,7 +64,7 @@ internal fun LogRoute(
     }
 
     LogContent(
-        state = remember(entries) { LogUiState(entries = entries.toImmutableList()) },
+        state = remember(entries) { LogUiState(entries = entries) },
         onEvent = { event ->
             when (event) {
                 LogEvent.BACK -> onBack()

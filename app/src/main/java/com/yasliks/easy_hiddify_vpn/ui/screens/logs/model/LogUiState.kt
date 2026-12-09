@@ -1,6 +1,6 @@
 package com.yasliks.easy_hiddify_vpn.ui.screens.logs.model
 
-import com.yasliks.hiddify_library_lib.model.LogItem
+import com.yasliks.business.vpn.VpnLogEntry
 import kotlinx.collections.immutable.ImmutableList
 
-internal data class LogUiState(val entries: ImmutableList<LogItem>)
+internal data class LogUiState(val entries: ImmutableList<VpnLogEntry>)

@@ -10,8 +10,9 @@ import android.widget.RemoteViews
 import com.yasliks.easy_hiddify_vpn.base.MainActivity
 import com.yasliks.easy_hiddify_vpn.R
 import com.yasliks.easy_hiddify_vpn.prefs.AppPrefs
-import com.yasliks.hiddify_library_lib.EasyHiddify
-import com.yasliks.hiddify_library_lib.prefs.HiddifyPrefs
+import com.yasliks.business.vpn.VpnConnection
+import com.yasliks.easy_hiddify_vpn.data.vpn.VpnBroadcastUpdate
+import com.yasliks.easy_hiddify_vpn.data.vpn.toVpnBroadcastUpdate
 import dagger.hilt.android.AndroidEntryPoint
 import javax.inject.Inject
 
@@ -19,14 +20,14 @@ import javax.inject.Inject
 class VpnSmallWidgetProvider : AppWidgetProvider() {
 
     @Inject
-    lateinit var hiddify: EasyHiddify
+    lateinit var vpn: VpnConnection
 
     override fun onUpdate(
         context: Context,
         appWidgetManager: AppWidgetManager,
         appWidgetIds: IntArray
     ) {
-        val isConnected = hiddify.state.connected.value
+        val isConnected = vpn.currentStatus().connected
         updateAllWidgets(
             context = context,
             appWidgetManager = appWidgetManager,
@@ -37,8 +38,8 @@ class VpnSmallWidgetProvider : AppWidgetProvider() {
 
     override fun onReceive(context: Context, intent: Intent) {
         super.onReceive(context, intent)
-        if (intent.action == HiddifyPrefs.ACTION_VPN_STATE) {
-            val isConnected = intent.getBooleanExtra(HiddifyPrefs.EXTRA_IS_CONNECTED, false)
+        val update = intent.toVpnBroadcastUpdate()
+        if (update is VpnBroadcastUpdate.Connection) {
             val appWidgetManager = AppWidgetManager.getInstance(context)
             val appWidgetIds = appWidgetManager.getAppWidgetIds(
                 /* provider = */ ComponentName(
@@ -50,7 +51,7 @@ class VpnSmallWidgetProvider : AppWidgetProvider() {
                 context = context,
                 appWidgetManager = appWidgetManager,
                 appWidgetIds = appWidgetIds,
-                isConnected = isConnected,
+                isConnected = update.connected,
             )
         }
     }

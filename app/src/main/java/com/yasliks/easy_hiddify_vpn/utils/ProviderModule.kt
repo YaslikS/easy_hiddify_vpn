@@ -8,16 +8,22 @@ import com.yasliks.business.servers.ServerPreferences
 import com.yasliks.business.servers.ServerRepository
 import com.yasliks.business.subscriptions.SubscriptionImport
 import com.yasliks.business.subscriptions.SubscriptionRepository
+import com.yasliks.business.vpn.QuickConnect
 import com.yasliks.business.vpn.VpnConnection
 import dagger.Module
 import dagger.Provides
 import dagger.hilt.InstallIn
 import dagger.hilt.components.SingletonComponent
+import javax.inject.Singleton
 
 @RestrictTo(RestrictTo.Scope.LIBRARY_GROUP_PREFIX)
 @Module
 @InstallIn(SingletonComponent::class)
 object ProviderObject {
+
+    @Provides
+    @Singleton
+    fun provideQuickConnect(vpn: VpnConnection): QuickConnect = QuickConnect(vpn = vpn)
 
     @Provides
     fun provideSubscriptionImport(repository: SubscriptionRepository): SubscriptionImport =

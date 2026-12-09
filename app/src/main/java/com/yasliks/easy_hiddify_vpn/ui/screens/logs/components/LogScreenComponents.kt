@@ -15,7 +15,8 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import com.yasliks.easy_hiddify_vpn.R
 import com.yasliks.easy_hiddify_vpn.uikit.theme.VpnTheme
-import com.yasliks.hiddify_library_lib.model.LogItem
+import com.yasliks.business.vpn.VpnLogEntry
+import kotlinx.collections.immutable.ImmutableList
 
 @Composable
 internal fun ShareLogsButton(
@@ -34,7 +35,7 @@ internal fun ShareLogsButton(
 
 @Composable
 internal fun LogsTerminalSection(
-    logs: List<LogItem>,
+    logs: ImmutableList<VpnLogEntry>,
     listState: LazyListState,
     modifier: Modifier = Modifier
 ) {
@@ -61,13 +62,13 @@ internal fun LogsTerminalSection(
 }
 
 @Composable
-private fun LogEntryRow(entry: LogItem) {
+private fun LogEntryRow(entry: VpnLogEntry) {
     Text(
         text = entry.message,
-        color = when (entry.level) {
-            4 -> VpnTheme.colors.terminalError
-            3 -> VpnTheme.colors.terminalWarning
-            else -> VpnTheme.colors.terminalText
+        color = when (entry.severity) {
+            VpnLogEntry.Severity.ERROR -> VpnTheme.colors.terminalError
+            VpnLogEntry.Severity.WARNING -> VpnTheme.colors.terminalWarning
+            VpnLogEntry.Severity.INFO -> VpnTheme.colors.terminalText
         },
         style = VpnTheme.typography.terminal,
         modifier = Modifier.padding(bottom = 4.dp)

@@ -7,6 +7,7 @@ import com.yasliks.business.settings.VpnSettings
 import com.yasliks.business.settings.VpnSwitch
 import com.yasliks.database.data.SettingsData
 import com.yasliks.hiddify_library_lib.EasyHiddify
+import com.yasliks.hiddify_library_lib.utils.DnsServerAddress
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.merge
 import javax.inject.Inject
@@ -55,6 +56,7 @@ internal class AndroidSettingsRepository @Inject constructor(
         }
     }
 
+    override fun normalizeDns(input: String): String? = DnsServerAddress.normalize(input = input)
     override fun setDnsServer(value: String) = vpn.setDnsServer(dns = value)
     override fun setMtu(value: Int) = vpn.setMtu(mtuValue = value)
     override fun setCustomDirectDomains(value: String) = vpn.setCustomDirectDomains(domains = value)

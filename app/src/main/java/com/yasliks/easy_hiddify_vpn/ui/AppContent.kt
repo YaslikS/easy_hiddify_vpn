@@ -19,11 +19,11 @@ import com.yasliks.easy_hiddify_vpn.ui.screens.subscriptionimport.ImportViewMode
 import com.yasliks.easy_hiddify_vpn.uikit.components.InfoDialog
 import com.yasliks.easy_hiddify_vpn.uikit.theme.EasyHiddifyVpnTheme
 import com.yasliks.easy_hiddify_vpn.vm.AppViewModel
-import com.yasliks.hiddify_library_lib.EasyHiddify
+import com.yasliks.business.vpn.VpnLogSource
 
 @Composable
 internal fun AppContent(
-    hiddify: EasyHiddify,
+    logSource: VpnLogSource,
     appViewModel: AppViewModel,
     importViewModel: ImportViewModel,
 ) {
@@ -78,7 +78,7 @@ internal fun AppContent(
             AppNavHost(
                 navController = navController,
                 importViewModel = importViewModel,
-                logs = hiddify.logger.logs,
+                logs = logSource.entries,
             )
         }
     }

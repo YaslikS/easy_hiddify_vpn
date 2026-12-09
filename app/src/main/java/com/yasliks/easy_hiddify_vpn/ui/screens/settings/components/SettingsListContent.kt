@@ -31,7 +31,6 @@ import com.yasliks.easy_hiddify_vpn.ui.screens.settings.model.LanCredentialsStat
 import com.yasliks.easy_hiddify_vpn.ui.screens.settings.model.SettingsEvent
 import com.yasliks.easy_hiddify_vpn.ui.screens.settings.model.SettingsUiState
 import com.yasliks.easy_hiddify_vpn.uikit.theme.VpnTheme
-import com.yasliks.hiddify_library_lib.utils.DnsServerAddress
 import kotlinx.collections.immutable.persistentListOf
 
 private val logLevels = persistentListOf("trace", "debug", "info", "warn", "error", "fatal")
@@ -42,6 +41,7 @@ private val MTU_RANGE = 576..9000
 internal fun SettingsListContent(
     state: SettingsUiState,
     onEvent: (SettingsEvent) -> Unit,
+    normalizeDns: (String) -> String?,
     onOpenLogs: () -> Unit,
     isLandscapeMode: Boolean,
     modifier: Modifier = Modifier,
@@ -51,7 +51,7 @@ internal fun SettingsListContent(
     var mtuInput by remember(state.settings.mtu) { mutableStateOf(state.settings.mtu.toString()) }
     var domainsInput by remember(state.settings.customDirectDomains) { mutableStateOf(state.settings.customDirectDomains) }
 
-    val dnsAddress = remember(dnsInput) { DnsServerAddress.normalize(input = dnsInput) }
+    val dnsAddress = remember(dnsInput, normalizeDns) { normalizeDns(dnsInput) }
     val mtuError = mtuInput.toIntOrNull()?.let { it !in MTU_RANGE } ?: true
 
     LazyColumn(modifier = modifier, contentPadding = contentPadding) {

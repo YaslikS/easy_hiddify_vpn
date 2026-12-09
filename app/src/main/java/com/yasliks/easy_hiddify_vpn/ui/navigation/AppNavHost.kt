@@ -16,14 +16,15 @@ import com.yasliks.easy_hiddify_vpn.ui.screens.main.MainRoute
 import com.yasliks.easy_hiddify_vpn.ui.screens.settings.SettingsRoute
 import com.yasliks.easy_hiddify_vpn.ui.screens.subscriptionimport.ImportViewModel
 import com.yasliks.easy_hiddify_vpn.ui.screens.subscriptionimport.model.ImportEvent
-import com.yasliks.hiddify_library_lib.model.LogItem
-import kotlinx.coroutines.flow.StateFlow
+import com.yasliks.business.vpn.VpnLogEntry
+import kotlinx.collections.immutable.ImmutableList
+import kotlinx.coroutines.flow.Flow
 
 @Composable
 internal fun AppNavHost(
     navController: NavHostController,
     importViewModel: ImportViewModel,
-    logs: StateFlow<List<LogItem>>,
+    logs: Flow<ImmutableList<VpnLogEntry>>,
 ) {
     NavHost(
         navController = navController,

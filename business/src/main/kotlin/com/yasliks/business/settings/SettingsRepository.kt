@@ -11,6 +11,7 @@ interface SettingsRepository {
         enabled: Boolean,
     )
 
+    fun normalizeDns(input: String): String?
     fun setDnsServer(value: String)
     fun setMtu(value: Int)
     fun setCustomDirectDomains(value: String)

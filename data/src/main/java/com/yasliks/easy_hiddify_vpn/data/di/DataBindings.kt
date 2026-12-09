@@ -7,6 +7,7 @@ import com.yasliks.business.servers.ServerRepository
 import com.yasliks.business.settings.SettingsRepository
 import com.yasliks.business.subscriptions.SubscriptionRepository
 import com.yasliks.business.vpn.VpnConnection
+import com.yasliks.business.vpn.VpnLogSource
 import com.yasliks.easy_hiddify_vpn.data.apps.AndroidAppsRepository
 import com.yasliks.easy_hiddify_vpn.data.servers.DataStoreServerPreferences
 import com.yasliks.easy_hiddify_vpn.data.servers.RoomServerRepository
@@ -14,6 +15,7 @@ import com.yasliks.easy_hiddify_vpn.data.servers.SdkLatencyProbe
 import com.yasliks.easy_hiddify_vpn.data.settings.AndroidSettingsRepository
 import com.yasliks.easy_hiddify_vpn.data.subscriptions.RoomSubscriptionRepository
 import com.yasliks.easy_hiddify_vpn.data.vpn.SdkVpnConnection
+import com.yasliks.easy_hiddify_vpn.data.vpn.SdkVpnLogSource
 import dagger.Binds
 import dagger.Module
 import dagger.hilt.InstallIn
@@ -42,4 +44,7 @@ internal interface DataBindings {
 
     @Binds
     fun vpnConnection(implementation: SdkVpnConnection): VpnConnection
+
+    @Binds
+    fun vpnLogs(implementation: SdkVpnLogSource): VpnLogSource
 }

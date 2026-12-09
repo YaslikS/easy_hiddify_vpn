@@ -10,8 +10,9 @@ import android.widget.RemoteViews
 import com.yasliks.easy_hiddify_vpn.base.MainActivity
 import com.yasliks.easy_hiddify_vpn.R
 import com.yasliks.easy_hiddify_vpn.prefs.AppPrefs
-import com.yasliks.hiddify_library_lib.EasyHiddify
-import com.yasliks.hiddify_library_lib.prefs.HiddifyPrefs
+import com.yasliks.business.vpn.VpnConnection
+import com.yasliks.easy_hiddify_vpn.data.vpn.VpnBroadcastUpdate
+import com.yasliks.easy_hiddify_vpn.data.vpn.toVpnBroadcastUpdate
 import dagger.hilt.android.AndroidEntryPoint
 import javax.inject.Inject
 
@@ -19,14 +20,14 @@ import javax.inject.Inject
 class VpnLargeWidgetProvider : AppWidgetProvider() {
 
     @Inject
-    lateinit var hiddify: EasyHiddify
+    lateinit var vpn: VpnConnection
 
     override fun onUpdate(
         context: Context,
         appWidgetManager: AppWidgetManager,
         appWidgetIds: IntArray,
     ) {
-        val isConnected = hiddify.state.connected.value
+        val isConnected = vpn.currentStatus().connected
         val zeroSpeed = context.getString(R.string.widget_zero_speed)
         updateAllWidgets(
             context = context,
@@ -40,6 +41,7 @@ class VpnLargeWidgetProvider : AppWidgetProvider() {
 
     override fun onReceive(context: Context, intent: Intent) {
         super.onReceive(context, intent)
+        val update = intent.toVpnBroadcastUpdate() ?: return
         val appWidgetManager = AppWidgetManager.getInstance(context)
         val appWidgetIds = appWidgetManager.getAppWidgetIds(
             /* provider = */ ComponentName(
@@ -48,40 +50,28 @@ class VpnLargeWidgetProvider : AppWidgetProvider() {
             )
         )
 
-        when (intent.action) {
-            HiddifyPrefs.ACTION_VPN_STATE -> {
-                val isConnected = intent.getBooleanExtra(
-                    /* name = */ HiddifyPrefs.EXTRA_IS_CONNECTED,
-                    /* defaultValue = */ false,
-                )
+        when (update) {
+            is VpnBroadcastUpdate.Connection -> {
                 val zeroSpeed = context.getString(R.string.widget_zero_speed)
                 updateAllWidgets(
                     context = context,
                     appWidgetManager = appWidgetManager,
                     appWidgetIds = appWidgetIds,
-                    isConnected = isConnected,
+                    isConnected = update.connected,
                     down = zeroSpeed,
                     up = zeroSpeed,
                 )
             }
 
-            HiddifyPrefs.ACTION_VPN_TRAFFIC -> {
-                if (!hiddify.state.connected.value) return
-                val downSpeed = intent.getLongExtra(
-                    /* name = */ HiddifyPrefs.EXTRA_DOWNLINK_SPEED,
-                    /* defaultValue = */ 0L,
-                )
-                val upSpeed = intent.getLongExtra(
-                    /* name = */ HiddifyPrefs.EXTRA_UPLINK_SPEED,
-                    /* defaultValue = */ 0L,
-                )
+            is VpnBroadcastUpdate.Traffic -> {
+                if (!vpn.currentStatus().connected) return
                 updateAllWidgets(
                     context = context,
                     appWidgetManager = appWidgetManager,
                     appWidgetIds = appWidgetIds,
                     isConnected = true,
-                    down = formatBytes(downSpeed) + "/s",
-                    up = formatBytes(upSpeed) + "/s",
+                    down = formatBytes(bytes = update.downloadBytesPerSecond) + "/s",
+                    up = formatBytes(bytes = update.uploadBytesPerSecond) + "/s",
                 )
             }
         }

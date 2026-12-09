@@ -63,3 +63,63 @@
   - `- docs:` — документация.
   - `- proj:` — настройки проекта и сборки, например Gradle.
   - `- git:` — изменения, относящиеся к Git.
+
+## 6. Architecture
+
+Use the conventions adopted from Lika: organize presentation by feature, put
+repository contracts ahead of their implementations, and use typed navigation and
+shared design tokens. Follow the module boundaries below when adding or moving code.
+
+| Module | Responsibility |
+|---|---|
+| `:app` | Compose screens, ViewModels, navigation, Android entry points, permissions, and user feedback. Use business contracts to access data and control the VPN. Direct SDK access is limited to application bootstrap and manifest integration. |
+| `:uikit` | Theme, design tokens, localized labels for shared controls, and reusable Compose components. Keep screen-specific behavior, routes, and feature models in `:app`. |
+| `:business` | Kotlin/JVM models, repository contracts, and workflows. Keep Android, Compose, Hilt, Room, DataStore, and VPN SDK types out of this module's API and implementation. |
+| `:data` | Android implementations of business contracts, mappings, and Hilt bindings. Translate Room entities, persisted settings, SDK models, and SDK broadcast payloads here. Return typed results and leave user feedback to `:app`. |
+| `:database` | Room entities, DAO queries, transactions, schemas and migrations, and the persisted settings schema. Keep storage compatibility when moving code between modules. |
+| `:easy_hiddify_lib` | VPN service, tunnel and core integration, and the standalone SDK API. Keep application workflows out of the SDK and preserve its Maven/JitPack consumption. |
+
+- Keep dependencies directed toward contracts: `:app` uses `:business`, `:data`,
+  and `:uikit`; `:data` implements `:business` contracts using `:database` and the
+  SDK. Neither `:business` nor `:uikit` depends on `:app`.
+- Reuse existing contracts and workflows. Add a use case when it owns a rule,
+  coordinates multiple operations, or is shared by entry points. Simple reads can
+  go directly through a repository contract.
+- Route the tile, widgets, and launcher shortcut through `QuickConnect`. Keep
+  permission prompts, activity launches, and Toast messages in Android entry points.
+  Keep the shared split-tunneling selection guard and VPN start serialization in
+  place when changing connection or app-selection behavior.
+- Preserve the subscription flow: download and preview first, then persist only on
+  confirmation. Cancellation and download errors must leave saved data intact.
+  Expiration is a warning; connecting and deleting remain available.
+
+### Screen structure and UI state
+
+- Group each screen under `ui/screens/<feature>/`. Keep its ViewModel beside the
+  screen, screen-specific models in `model/`, and local components in
+  `components/`. Keep shared application ViewModels in `vm/`. Map persistence and
+  SDK DTOs at the data boundary; screen models are not storage DTOs.
+- Use `Route` to collect state with lifecycle awareness and wire platform effects.
+  Use `Content` to render `UiState` and emit typed events. Keep one state
+  subscription per screen and read `state.field` directly in the layout instead of
+  creating aliases. Keep transient rendering state local to Compose.
+- Handle rules and commands in the ViewModel or a business workflow. Keep one-shot
+  navigation, permission requests, clipboard operations, and messages separate
+  from durable state. Add typed actions where the screen needs them; ordinary
+  callbacks are sufficient for simple presentation-only interactions.
+- Keep destinations and back-stack behavior in the typed `NavHost`. Scope
+  screen ViewModels to their destinations. Keep app-wide dialogs and incoming
+  import handling at the app boundary.
+- Use `VpnTheme` for semantic colors and typography and Material theme roles for
+  standard controls. Centralize reusable styles in `:uikit`; avoid repeating
+  literal colors, font sizes, or weights in screen layouts. Preserve light/dark
+  themes and the distinct connected VPN palette.
+
+### Architecture checks
+
+- Verify business rules with JVM tests in `:business` using fake contracts. Check
+  affected Android adapters with targeted tests, and compile the relevant Hilt
+  graph when bindings move between modules.
+- For changes to Android entry points or storage, check the affected upgrade
+  paths: saved data, existing shortcuts, tile and widget updates, and notification
+  taps. Report device checks separately from compilation and unit tests.
