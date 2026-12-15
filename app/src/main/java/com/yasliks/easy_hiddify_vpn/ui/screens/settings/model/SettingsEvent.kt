@@ -10,6 +10,7 @@ import com.yasliks.business.settings.ServiceMode
 import com.yasliks.business.settings.TlsFragmentation
 import com.yasliks.business.settings.TlsPadding
 import com.yasliks.business.settings.VpnSwitch
+import com.yasliks.business.settings.VpnCore
 
 internal sealed interface SettingsEvent {
     data class Toggle(
@@ -18,6 +19,7 @@ internal sealed interface SettingsEvent {
     ) : SettingsEvent
 
     data class ChangeDns(val value: DnsSettings) : SettingsEvent
+    data class ChangeVpnCore(val core: VpnCore) : SettingsEvent
     data class ChangeTunnelIpMode(val mode: TunnelIpMode) : SettingsEvent
     data class ChangeTunStack(val stack: TunStack) : SettingsEvent
     data class ChangeProxyOptions(val options: ProxyOptions) : SettingsEvent

@@ -33,11 +33,13 @@ internal class VpnStarter @Inject constructor(
     private val installedApps: InstalledAppsSync,
     private val selectionGate: AppSelectionGate,
     private val settings: DataStore<SettingsData>,
+    private val core: VpnCorePreference,
+    private val singBox: SingBoxConnection,
 ) {
     private val startLock = Mutex()
 
     suspend fun startAutomatically(disconnectText: String): StartVpnResult? {
-        if (!settings.data.first().autoStartVpn || hiddify.state.connected.value) return null
+        if (!settings.data.first().autoStartVpn || hiddify.state.connected.value || singBox.active) return null
         return startLastServer(disconnectText = disconnectText)
     }
 
@@ -56,7 +58,11 @@ internal class VpnStarter @Inject constructor(
             return selectionGate.withStableSelection {
                 if (hiddify.state.connectionState.value.isTransitioning) return@withStableSelection StartVpnResult.Busy
                 val stored = settings.data.first()
-                val proxyOnly = hiddify.settings.proxyOnly.value
+                val useSingBox = core.core.value.isSingBox
+                if (singBox.active || useSingBox && hiddify.state.connected.value) {
+                    return@withStableSelection StartVpnResult.Busy
+                }
+                val proxyOnly = !useSingBox && hiddify.settings.proxyOnly.value
                 if (proxyOnly && config.trimStart().startsWith(char = '{')) {
                     return@withStableSelection StartVpnResult.ProxyModeRequiresServerLink
                 }
@@ -73,6 +79,15 @@ internal class VpnStarter @Inject constructor(
                     withContext(context = Dispatchers.IO) {
                         if (hiddify.state.connectionState.value.isTransitioning) {
                             return@withContext StartVpnResult.Busy
+                        }
+                        if (useSingBox) {
+                            return@withContext singBox.start(
+                                config = config,
+                                serverName = serverName,
+                                serverId = serverId,
+                                mode = mode,
+                                packages = selectedPackages,
+                            )
                         }
                         val subscriptionUrl = if (allowSubscriptionAuto && !stored.disableSubscriptionAutoConnect &&
                             !config.trimStart().startsWith(char = '{')
@@ -121,7 +136,7 @@ internal class VpnStarter @Inject constructor(
 
     fun stopVpn() {
         try {
-            hiddify.stopVpn()
+            if (singBox.active) singBox.stop() else hiddify.stopVpn()
         } catch (_: RuntimeException) {
             // The SDK publishes a failed state before propagating a dispatch failure.
         }
@@ -131,7 +146,7 @@ internal class VpnStarter @Inject constructor(
      * Starts the VPN with the last used server, falling back to the first saved one.
      */
     suspend fun startLastServer(disconnectText: String): StartVpnResult {
-        val lastSuccessful = hiddify.state.getLastSuccessfulServerId()
+        val lastSuccessful = if (core.core.value.isSingBox) null else hiddify.state.getLastSuccessfulServerId()
             ?.let { serverRepo.getServer(id = it) }
         val server = lastSuccessful
             ?: serverRepo.getServer(id = settings.data.first().lastServerId)

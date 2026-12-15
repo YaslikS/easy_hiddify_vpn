@@ -15,6 +15,8 @@ import com.yasliks.business.settings.DnsStrategy
 import com.yasliks.business.settings.LanCredentials
 import com.yasliks.business.settings.SettingsRepository
 import com.yasliks.business.settings.VpnSettings
+import com.yasliks.business.settings.VpnCore
+import com.yasliks.easy_hiddify_vpn.data.vpn.VpnCorePreference
 import com.yasliks.business.settings.VpnSwitch
 import com.yasliks.database.data.SettingsData
 import com.yasliks.hiddify_library_lib.EasyHiddify
@@ -32,6 +34,7 @@ import javax.inject.Inject
 
 internal class AndroidSettingsRepository @Inject constructor(
     private val store: DataStore<SettingsData>,
+    private val corePreference: VpnCorePreference,
     hiddify: EasyHiddify,
 ) : SettingsRepository {
     private val vpn = hiddify.settings
@@ -41,6 +44,7 @@ internal class AndroidSettingsRepository @Inject constructor(
 
     override val settings = combine(
         store.data,
+        corePreference.core,
         merge(
             vpn.dnsOptions,
             vpn.mtu,
@@ -61,7 +65,11 @@ internal class AndroidSettingsRepository @Inject constructor(
             vpn.enableFakeIp,
             vpn.resolveDestination,
         ),
-    ) { stored, _ -> snapshot(stored = stored) }
+    ) { stored, core, _ ->
+        snapshot(stored = stored).copy(vpnCore = core)
+    }
+
+    override fun setVpnCore(core: VpnCore) = corePreference.set(core = core)
 
     override suspend fun setSwitch(
         setting: VpnSwitch,
@@ -157,6 +165,8 @@ internal class AndroidSettingsRepository @Inject constructor(
     }
 
     private fun snapshot(stored: SettingsData) = VpnSettings(
+        vpnCore = corePreference.core.value,
+        singBoxAvailable = corePreference.singBoxAvailable,
         autoStartVpn = stored.autoStartVpn,
         dns = vpn.dnsOptions.value.let { options ->
             DnsSettings(

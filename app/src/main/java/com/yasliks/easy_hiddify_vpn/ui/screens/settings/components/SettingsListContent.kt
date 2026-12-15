@@ -22,6 +22,7 @@ import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import com.yasliks.business.settings.VpnSwitch
+import com.yasliks.business.settings.VpnCore
 import com.yasliks.business.settings.BalancerStrategy
 import com.yasliks.business.settings.DefaultProxyMode
 import com.yasliks.business.settings.TunnelIpMode
@@ -36,7 +37,7 @@ import kotlinx.collections.immutable.persistentListOf
 private val logLevels = persistentListOf("trace", "debug", "info", "warn", "error", "fatal")
 private val MTU_RANGE = 576..9000
 
-@OptIn(ExperimentalFoundationApi::class)
+@OptIn(ExperimentalFoundationApi::class, ExperimentalMaterial3Api::class)
 @Composable
 internal fun SettingsListContent(
     state: SettingsUiState,
@@ -83,6 +84,37 @@ internal fun SettingsListContent(
 
         item {
             ItemsGroup(title = stringResource(R.string.settings_group_app)) {
+                Column(modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp)) {
+                    Text(
+                        text = stringResource(id = R.string.settings_vpn_core),
+                        style = MaterialTheme.typography.titleSmall,
+                    )
+                    SingleChoiceSegmentedButtonRow(modifier = Modifier.fillMaxWidth()) {
+                        VpnCore.entries.forEachIndexed { index, core ->
+                            SegmentedButton(
+                                selected = state.settings.vpnCore == core,
+                                enabled = !core.isSingBox || state.settings.singBoxAvailable,
+                                onClick = { onEvent(SettingsEvent.ChangeVpnCore(core = core)) },
+                                shape = SegmentedButtonDefaults.itemShape(
+                                    index = index,
+                                    count = VpnCore.entries.size,
+                                ),
+                                label = {
+                                    Text(text = stringResource(
+                                        id = if (core.isSingBox) R.string.settings_core_singbox else R.string.settings_core_hiddify,
+                                    ))
+                                },
+                            )
+                        }
+                    }
+                    Text(
+                        text = stringResource(
+                            id = if (state.settings.singBoxAvailable) R.string.settings_vpn_core_hint
+                                else R.string.settings_vpn_core_arm64,
+                        ),
+                        style = VpnTheme.typography.caption,
+                    )
+                }
                 SettingSwitchItem(
                     title = stringResource(R.string.settings_auto_start_title),
                     subtitle = stringResource(R.string.settings_auto_start_subtitle),

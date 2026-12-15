@@ -17,6 +17,7 @@ interface SettingsRepository {
     fun setTunStack(stack: TunStack)
     fun setProxyOptions(options: ProxyOptions)
     fun setServiceMode(mode: ServiceMode)
+    fun setVpnCore(core: VpnCore)
     fun setTlsFragmentation(settings: TlsFragmentation)
     fun setTlsPadding(settings: TlsPadding)
     suspend fun setBalancerStrategy(strategy: BalancerStrategy)

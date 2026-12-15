@@ -64,6 +64,7 @@ internal class SettingsViewModel @Inject constructor(
         when (event) {
             is SettingsEvent.Toggle -> setSwitch(setting = event.setting, enabled = event.enabled)
             is SettingsEvent.ChangeDns -> repository.setDns(settings = event.value)
+            is SettingsEvent.ChangeVpnCore -> repository.setVpnCore(core = event.core)
             is SettingsEvent.ChangeTunnelIpMode -> repository.setTunnelIpMode(mode = event.mode)
             is SettingsEvent.ChangeTunStack -> repository.setTunStack(stack = event.stack)
             is SettingsEvent.ChangeTlsFragmentation -> repository.setTlsFragmentation(settings = event.settings)
