@@ -18,6 +18,8 @@ internal class SdkVpnConnection @Inject constructor(
     private val starter: VpnStarter,
 ) : VpnConnection {
     private val sdkState = hiddify.state
+    private val settings = hiddify.settings
+    override fun requiresVpnPermission(): Boolean = !settings.proxyOnly.value
     override val status = combine(
         sdkState.connected,
         sdkState.connectionState,
@@ -50,6 +52,17 @@ internal class SdkVpnConnection @Inject constructor(
         serverName = server.name,
         serverId = server.id,
         disconnectText = disconnectText,
+    )
+
+    override suspend fun startManual(
+        server: SavedServer,
+        disconnectText: String,
+    ): StartVpnResult = starter.startServer(
+        config = server.config,
+        serverName = server.name,
+        serverId = server.id,
+        disconnectText = disconnectText,
+        allowSubscriptionAuto = false,
     )
 
     override suspend fun startLastServer(disconnectText: String): StartVpnResult =

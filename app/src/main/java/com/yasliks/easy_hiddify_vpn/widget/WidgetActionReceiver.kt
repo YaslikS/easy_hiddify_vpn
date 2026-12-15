@@ -32,7 +32,9 @@ class WidgetActionReceiver : BroadcastReceiver() {
             try {
                 when (val action = quickConnect(
                     disconnectText = context.getString(R.string.push_button_text),
-                    hasPermissions = { context.hasVpnStartPermissions() },
+                    hasPermissions = {
+                        context.hasVpnStartPermissions(requiresVpnPermission = quickConnect.requiresVpnPermission())
+                    },
                 )) {
                     QuickConnectResult.PermissionRequired -> openMainActivity(
                         context = context,

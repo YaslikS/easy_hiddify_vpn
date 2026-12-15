@@ -1,8 +1,12 @@
 package com.yasliks.easy_hiddify_vpn.ui.screens.settings
 
+import androidx.core.net.toUri
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.yasliks.business.settings.SettingsRepository
+import com.yasliks.business.servers.ServerRepository
+import com.yasliks.business.vpn.VpnConnection
+import com.yasliks.business.settings.ServiceMode
 import com.yasliks.business.settings.VpnSwitch
 import com.yasliks.easy_hiddify_vpn.ui.screens.settings.model.LanCredentialsState
 import com.yasliks.easy_hiddify_vpn.ui.screens.settings.model.SettingsEvent
@@ -20,6 +24,8 @@ import javax.inject.Inject
 @HiltViewModel
 internal class SettingsViewModel @Inject constructor(
     private val repository: SettingsRepository,
+    servers: ServerRepository,
+    vpn: VpnConnection,
 ) : ViewModel() {
     private val credentials = MutableStateFlow<LanCredentialsState>(LanCredentialsState.Hidden)
     private var credentialsJob: Job? = null
@@ -27,10 +33,21 @@ internal class SettingsViewModel @Inject constructor(
     val state = combine(
         repository.settings,
         credentials,
-    ) { settings, credentialsState ->
+        vpn.status,
+        servers.servers,
+    ) { settings, credentialsState, status, savedServers ->
         SettingsUiState(
             settings = settings,
-            credentials = if (settings.enableLocalProxy) credentialsState else LanCredentialsState.Hidden,
+            credentials = if (settings.enableLocalProxy ||
+                ((settings.serviceMode == ServiceMode.PROXY_ONLY || settings.proxyOptions.localEnabled) &&
+                    settings.proxyOptions.requireLocalPassword)
+            ) credentialsState else LanCredentialsState.Hidden,
+            activeVlessReality = status.connected && savedServers
+                .firstOrNull { it.id == status.activeServerId }
+                ?.config?.trim()?.toUri()?.let { uri ->
+                    uri.scheme.equals("vless", ignoreCase = true) &&
+                        uri.isHierarchical && uri.getQueryParameter("security") == "reality"
+                } == true,
         )
     }.stateIn(
         scope = viewModelScope,
@@ -46,7 +63,28 @@ internal class SettingsViewModel @Inject constructor(
     fun onEvent(event: SettingsEvent) {
         when (event) {
             is SettingsEvent.Toggle -> setSwitch(setting = event.setting, enabled = event.enabled)
-            is SettingsEvent.ChangeDns -> repository.setDnsServer(value = event.value)
+            is SettingsEvent.ChangeDns -> repository.setDns(settings = event.value)
+            is SettingsEvent.ChangeTunnelIpMode -> repository.setTunnelIpMode(mode = event.mode)
+            is SettingsEvent.ChangeTunStack -> repository.setTunStack(stack = event.stack)
+            is SettingsEvent.ChangeTlsFragmentation -> repository.setTlsFragmentation(settings = event.settings)
+            is SettingsEvent.ChangeTlsPadding -> repository.setTlsPadding(settings = event.settings)
+            is SettingsEvent.ChangeServiceMode -> {
+                hideLanCredentials()
+                repository.setServiceMode(mode = event.mode)
+            }
+            is SettingsEvent.ChangeProxyOptions -> {
+                if ((!event.options.requireLocalPassword ||
+                        (!event.options.localEnabled && state.value.settings.serviceMode == ServiceMode.VPN)) &&
+                    !state.value.settings.enableLocalProxy
+                ) hideLanCredentials()
+                repository.setProxyOptions(options = event.options)
+            }
+            is SettingsEvent.ChangeBalancerStrategy -> viewModelScope.launch {
+                repository.setBalancerStrategy(strategy = event.strategy)
+            }
+            is SettingsEvent.ChangeDefaultProxyMode -> viewModelScope.launch {
+                repository.setDefaultProxyMode(mode = event.mode)
+            }
             is SettingsEvent.ChangeMtu -> repository.setMtu(value = event.value)
             is SettingsEvent.ChangeDomains -> repository.setCustomDirectDomains(value = event.value)
             is SettingsEvent.ChangeLogLevel -> repository.setLogLevel(value = event.value)

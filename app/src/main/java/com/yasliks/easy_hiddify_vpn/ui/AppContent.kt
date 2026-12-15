@@ -70,7 +70,7 @@ internal fun AppContent(
                         launchSingleTop = true
                         restoreState = true
                     }
-                } else if (destination?.hasRoute<AppRoute.Logs>() == true) {
+                } else if (activeTab == AppRoute.SettingsGraph && destination?.hasRoute<AppRoute.Settings>() == false) {
                     navController.popBackStack<AppRoute.Settings>(inclusive = false)
                 }
             },

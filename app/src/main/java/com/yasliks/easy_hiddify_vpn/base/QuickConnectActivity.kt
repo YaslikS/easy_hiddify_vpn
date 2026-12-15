@@ -50,7 +50,7 @@ class QuickConnectActivity : ComponentActivity() {
     private suspend fun toggleVpn() {
         when (val action = quickConnect(
             disconnectText = getString(R.string.push_button_text),
-            hasPermissions = { hasVpnStartPermissions() },
+            hasPermissions = { hasVpnStartPermissions(requiresVpnPermission = quickConnect.requiresVpnPermission()) },
         )) {
             QuickConnectResult.PermissionRequired -> openMainActivity(extra = AppPrefs.SHOW_PERMISSION_DIALOG)
             is QuickConnectResult.StartAttempt -> {

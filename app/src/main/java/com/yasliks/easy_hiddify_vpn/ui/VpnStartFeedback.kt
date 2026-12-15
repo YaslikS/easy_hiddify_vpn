@@ -8,8 +8,12 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 
 internal suspend fun Context.showVpnStartFeedback(result: StartVpnResult?) {
-    if (result != StartVpnResult.NoSelectedApps) return
+    val message = when (result) {
+        StartVpnResult.NoSelectedApps -> R.string.vpn_no_selected_apps
+        StartVpnResult.ProxyModeRequiresServerLink -> R.string.settings_proxy_mode_requires_link
+        else -> return
+    }
     withContext(context = Dispatchers.Main.immediate) {
-        Toast.makeText(applicationContext, R.string.vpn_no_selected_apps, Toast.LENGTH_SHORT).show()
+        Toast.makeText(applicationContext, message, Toast.LENGTH_SHORT).show()
     }
 }

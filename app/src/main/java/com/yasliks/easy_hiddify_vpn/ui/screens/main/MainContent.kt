@@ -41,8 +41,8 @@ internal fun MainContent(
         state.servers,
     ) {
         if (state.connected) {
-            state.servers.firstOrNull { it.id == state.activeServerId }?.name
-                ?: state.serviceActiveServerName.takeIf { it.isNotBlank() }
+            state.serviceActiveServerName.takeIf { it.isNotBlank() }
+                ?: state.servers.firstOrNull { it.id == state.activeServerId }?.name
         } else {
             state.servers.firstOrNull { it.id == state.selectedServerId }?.name
         }
@@ -146,6 +146,8 @@ internal fun MainContent(
                             collapsedGroups = state.collapsedGroups,
                             onToggleGroup = { onEvent(MainEvent.ToggleGroup(key = it)) },
                             onRefreshSubscription = { onEvent(MainEvent.RefreshSubscription(url = it)) },
+                            onConnectFastest = { onEvent(MainEvent.ConnectFastest(subscriptionUrl = it)) },
+                            canConnectFastest = !state.isPinging && !state.connectionState.isTransitioning,
                             onDeleteSubscription = { onEvent(MainEvent.DeleteSubscription(url = it)) },
                             pingingServerIds = state.pingingServerIds,
                             effectiveSelectedId = state.selectedServerId,

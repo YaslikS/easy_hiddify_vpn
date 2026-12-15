@@ -9,6 +9,7 @@ internal sealed interface MainEvent {
     data object CloseEditor : MainEvent
     data object SaveEditor : MainEvent
     data class Connect(val server: SavedServer) : MainEvent
+    data class ConnectFastest(val subscriptionUrl: String) : MainEvent
     data class Edit(val server: SavedServer? = null) : MainEvent
     data class Copy(val server: SavedServer) : MainEvent
     data class Delete(val server: SavedServer) : MainEvent

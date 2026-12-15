@@ -5,4 +5,5 @@ import com.yasliks.business.settings.VpnSettings
 internal data class SettingsUiState(
     val settings: VpnSettings,
     val credentials: LanCredentialsState,
+    val activeVlessReality: Boolean = false,
 )

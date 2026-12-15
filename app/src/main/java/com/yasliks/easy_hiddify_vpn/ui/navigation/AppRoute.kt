@@ -16,5 +16,17 @@ internal sealed interface AppRoute {
     data object Settings : AppRoute
 
     @Serializable
+    data object Dns : AppRoute
+
+    @Serializable
+    data object RoutingRules : AppRoute
+
+    @Serializable
+    data object Inbound : AppRoute
+
+    @Serializable
+    data object Tls : AppRoute
+
+    @Serializable
     data object Logs : AppRoute
 }

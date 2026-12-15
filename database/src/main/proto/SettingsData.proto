@@ -7,4 +7,21 @@ message SettingsData {
   int32 last_server_id = 1;
   bool auto_start_vpn = 2;
   repeated string collapsed_server_group_keys = 3;
+  AppRoutingMode app_routing_mode = 4;
+  repeated string bypassed_app_packages = 5;
+  bool disable_subscription_auto_connect = 6;
+  bool subscription_round_robin = 7;
+  BalancerStrategy balancer_strategy = 8;
+
+  enum BalancerStrategy {
+    ROUND_ROBIN = 0;
+    CONSISTENT_HASH = 1;
+    STICKY_SESSIONS = 2;
+  }
+
+  enum AppRoutingMode {
+    ONLY_SELECTED = 0;
+    ALL = 1;
+    BYPASS_SELECTED = 2;
+  }
 }

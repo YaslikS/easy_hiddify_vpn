@@ -22,6 +22,10 @@ import com.yasliks.easy_hiddify_vpn.uikit.theme.VpnTheme
 internal fun SettingsRoute(
     viewModel: SettingsViewModel,
     onOpenLogs: () -> Unit,
+    onOpenDns: () -> Unit,
+    onOpenInbound: () -> Unit,
+    onOpenTls: () -> Unit,
+    onOpenRouting: () -> Unit,
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
     DisposableEffect(viewModel) {
@@ -30,8 +34,11 @@ internal fun SettingsRoute(
     SettingsContent(
         state = state,
         onEvent = viewModel::onEvent,
-        normalizeDns = viewModel::normalizeDns,
         onOpenLogs = onOpenLogs,
+        onOpenDns = onOpenDns,
+        onOpenInbound = onOpenInbound,
+        onOpenTls = onOpenTls,
+        onOpenRouting = onOpenRouting,
     )
 }
 
@@ -40,8 +47,11 @@ internal fun SettingsRoute(
 private fun SettingsContent(
     state: SettingsUiState,
     onEvent: (SettingsEvent) -> Unit,
-    normalizeDns: (String) -> String?,
     onOpenLogs: () -> Unit,
+    onOpenDns: () -> Unit,
+    onOpenInbound: () -> Unit,
+    onOpenTls: () -> Unit,
+    onOpenRouting: () -> Unit,
 ) {
     val configuration = LocalConfiguration.current
     val isLandscape = configuration.orientation == Configuration.ORIENTATION_LANDSCAPE
@@ -65,8 +75,11 @@ private fun SettingsContent(
                 SettingsListContent(
                     state = state,
                     onEvent = onEvent,
-                    normalizeDns = normalizeDns,
                     onOpenLogs = onOpenLogs,
+                    onOpenDns = onOpenDns,
+                    onOpenInbound = onOpenInbound,
+                    onOpenTls = onOpenTls,
+                    onOpenRouting = onOpenRouting,
                     isLandscapeMode = true,
                     modifier = Modifier
                         .weight(.7f)
@@ -79,8 +92,11 @@ private fun SettingsContent(
             SettingsListContent(
                 state = state,
                 onEvent = onEvent,
-                normalizeDns = normalizeDns,
                 onOpenLogs = onOpenLogs,
+                onOpenDns = onOpenDns,
+                onOpenInbound = onOpenInbound,
+                onOpenTls = onOpenTls,
+                onOpenRouting = onOpenRouting,
                 isLandscapeMode = false,
                 modifier = Modifier
                     .fillMaxSize()

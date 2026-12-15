@@ -1,9 +1,22 @@
 package com.yasliks.easy_hiddify_vpn.ui.navigation
 
+import androidx.compose.animation.AnimatedContentTransitionScope
 import androidx.compose.animation.EnterTransition
 import androidx.compose.animation.ExitTransition
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.scaleIn
+import androidx.compose.animation.scaleOut
+import androidx.compose.animation.slideInHorizontally
+import androidx.compose.animation.slideOutHorizontally
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clipToBounds
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
+import androidx.navigation.NavBackStackEntry
+import androidx.navigation.NavDestination
+import androidx.navigation.NavDestination.Companion.hasRoute
 import androidx.navigation.NavHostController
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
@@ -13,12 +26,19 @@ import com.yasliks.business.subscriptions.domain.ImportRequest
 import com.yasliks.easy_hiddify_vpn.ui.screens.apps.AppsRoute
 import com.yasliks.easy_hiddify_vpn.ui.screens.logs.LogRoute
 import com.yasliks.easy_hiddify_vpn.ui.screens.main.MainRoute
+import com.yasliks.easy_hiddify_vpn.ui.screens.routing.RoutingRulesRoute
+import com.yasliks.easy_hiddify_vpn.ui.screens.settings.InboundRoute
+import com.yasliks.easy_hiddify_vpn.ui.screens.settings.TlsRoute
+import com.yasliks.easy_hiddify_vpn.ui.screens.settings.DnsRoute
 import com.yasliks.easy_hiddify_vpn.ui.screens.settings.SettingsRoute
 import com.yasliks.easy_hiddify_vpn.ui.screens.subscriptionimport.ImportViewModel
 import com.yasliks.easy_hiddify_vpn.ui.screens.subscriptionimport.model.ImportEvent
 import com.yasliks.business.vpn.VpnLogEntry
 import kotlinx.collections.immutable.ImmutableList
 import kotlinx.coroutines.flow.Flow
+
+private const val TAB_TRANSITION_MS = 160
+private const val DETAIL_TRANSITION_MS = 240
 
 @Composable
 internal fun AppNavHost(
@@ -29,8 +49,35 @@ internal fun AppNavHost(
     NavHost(
         navController = navController,
         startDestination = AppRoute.Main,
-        enterTransition = { EnterTransition.None },
-        exitTransition = { ExitTransition.None },
+        modifier = Modifier.clipToBounds(),
+        enterTransition = {
+            when {
+                opensSettingsDetail() -> slideInHorizontally(
+                    animationSpec = tween(durationMillis = DETAIL_TRANSITION_MS),
+                    initialOffsetX = { it },
+                )
+                closesSettingsDetail() -> EnterTransition.None
+                else -> fadeIn(animationSpec = tween(durationMillis = TAB_TRANSITION_MS)) +
+                    scaleIn(
+                        animationSpec = tween(durationMillis = TAB_TRANSITION_MS),
+                        initialScale = 1.04f,
+                    )
+            }
+        },
+        exitTransition = {
+            when {
+                opensSettingsDetail() -> ExitTransition.None
+                closesSettingsDetail() -> slideOutHorizontally(
+                    animationSpec = tween(durationMillis = DETAIL_TRANSITION_MS),
+                    targetOffsetX = { it },
+                )
+                else -> fadeOut(animationSpec = tween(durationMillis = TAB_TRANSITION_MS)) +
+                    scaleOut(
+                        animationSpec = tween(durationMillis = TAB_TRANSITION_MS),
+                        targetScale = 0.96f,
+                    )
+            }
+        },
     ) {
         composable<AppRoute.Main> {
             MainRoute(
@@ -60,11 +107,47 @@ internal fun AppNavHost(
             composable<AppRoute.Settings> {
                 SettingsRoute(
                     viewModel = hiltViewModel(),
+                    onOpenDns = {
+                        navController.navigate(route = AppRoute.Dns) { launchSingleTop = true }
+                    },
+                    onOpenInbound = {
+                        navController.navigate(route = AppRoute.Inbound) { launchSingleTop = true }
+                    },
+                    onOpenTls = {
+                        navController.navigate(route = AppRoute.Tls) { launchSingleTop = true }
+                    },
+                    onOpenRouting = {
+                        navController.navigate(route = AppRoute.RoutingRules) { launchSingleTop = true }
+                    },
                     onOpenLogs = {
                         navController.navigate(route = AppRoute.Logs) {
                             launchSingleTop = true
                         }
                     },
+                )
+            }
+            composable<AppRoute.Tls> {
+                TlsRoute(
+                    viewModel = hiltViewModel(),
+                    onBack = { navController.popBackStack() },
+                )
+            }
+            composable<AppRoute.Inbound> {
+                InboundRoute(
+                    viewModel = hiltViewModel(),
+                    onBack = { navController.popBackStack() },
+                )
+            }
+            composable<AppRoute.RoutingRules> {
+                RoutingRulesRoute(
+                    viewModel = hiltViewModel(),
+                    onBack = { navController.popBackStack() },
+                )
+            }
+            composable<AppRoute.Dns> {
+                DnsRoute(
+                    viewModel = hiltViewModel(),
+                    onBack = { navController.popBackStack() },
                 )
             }
             composable<AppRoute.Logs> {
@@ -76,3 +159,13 @@ internal fun AppNavHost(
         }
     }
 }
+
+private fun AnimatedContentTransitionScope<NavBackStackEntry>.opensSettingsDetail(): Boolean =
+    initialState.destination.hasRoute<AppRoute.Settings>() && targetState.destination.isSettingsDetail()
+
+private fun AnimatedContentTransitionScope<NavBackStackEntry>.closesSettingsDetail(): Boolean =
+    initialState.destination.isSettingsDetail() && targetState.destination.hasRoute<AppRoute.Settings>()
+
+private fun NavDestination.isSettingsDetail(): Boolean =
+    hasRoute<AppRoute.Dns>() || hasRoute<AppRoute.Logs>() || hasRoute<AppRoute.RoutingRules>() ||
+        hasRoute<AppRoute.Inbound>() || hasRoute<AppRoute.Tls>()

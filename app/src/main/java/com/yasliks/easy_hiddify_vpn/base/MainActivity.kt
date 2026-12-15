@@ -48,7 +48,7 @@ class MainActivity : ComponentActivity() {
             handleIntent(intent = intent)
             if (intent?.action != Intent.ACTION_VIEW &&
                 intent?.isOpenedFromVpnNotification() != true &&
-                hasVpnStartPermissions()
+                hasVpnStartPermissions(requiresVpnPermission = vpn.requiresVpnPermission())
             ) {
                 val disconnectText = getString(R.string.push_button_text)
                 appViewModel.viewModelScope.launch {

@@ -8,6 +8,7 @@ interface VpnConnection {
     val traffic: Flow<VpnTraffic>
     fun currentStatus(): VpnStatus
     fun currentTraffic(): VpnTraffic
+    fun requiresVpnPermission(): Boolean = true
 
     suspend fun start(
         server: SavedServer,
@@ -15,6 +16,14 @@ interface VpnConnection {
     ): StartVpnResult
 
     suspend fun startLastServer(disconnectText: String): StartVpnResult
+
+    suspend fun startManual(
+        server: SavedServer,
+        disconnectText: String,
+    ): StartVpnResult = start(
+        server = server,
+        disconnectText = disconnectText,
+    )
     suspend fun startAutomatically(disconnectText: String): StartVpnResult?
 
     fun stop()

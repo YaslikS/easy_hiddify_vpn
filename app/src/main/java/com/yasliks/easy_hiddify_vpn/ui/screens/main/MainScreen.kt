@@ -35,6 +35,7 @@ internal fun MainRoute(
     val disconnectText = stringResource(id = R.string.push_button_text)
 
     var pendingServerId by rememberSaveable { mutableStateOf<Int?>(null) }
+    var pendingManual by rememberSaveable { mutableStateOf(false) }
     val state by serverViewModel.state.collectAsStateWithLifecycle()
 
     LaunchedEffect(serverViewModel, context, lifecycle) {
@@ -50,6 +51,7 @@ internal fun MainRoute(
                 serverViewModel.startAfterPermission(
                     serverId = id,
                     disconnectText = disconnectText,
+                    manual = pendingManual,
                 )
             }
         }
@@ -61,9 +63,9 @@ internal fun MainRoute(
             else pendingServerId = null
         }
 
-    val checkVpnPermissionAndStart: () -> Unit = remember(context, vpnPermissionLauncher, startHiddify) {
+    val checkVpnPermissionAndStart: () -> Unit = remember(context, vpnPermissionLauncher, startHiddify, serverViewModel) {
         {
-            val intent = VpnService.prepare(context)
+            val intent = if (serverViewModel.requiresVpnPermission()) VpnService.prepare(context) else null
             if (intent != null) vpnPermissionLauncher.launch(input = intent) else startHiddify()
         }
     }
@@ -73,13 +75,14 @@ internal fun MainRoute(
             checkVpnPermissionAndStart()
         }
 
-    val requestPermissions: (Int) -> Unit = remember(
+    val requestPermissions: (MainAction.RequestConnection) -> Unit = remember(
         context,
         notificationPermissionLauncher,
         checkVpnPermissionAndStart,
     ) {
-        { serverId ->
-            pendingServerId = serverId
+        { action ->
+            pendingServerId = action.serverId
+            pendingManual = action.manual
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU &&
                 ContextCompat.checkSelfPermission(
                     context,
@@ -92,15 +95,31 @@ internal fun MainRoute(
     }
 
     val emptyServersText = stringResource(id = R.string.list_servers_empty)
+    val noResponsiveServersText = stringResource(id = R.string.auto_select_no_response)
+    LaunchedEffect(serverViewModel, lifecycle, requestPermissions, noResponsiveServersText) {
+        lifecycle.repeatOnLifecycle(state = Lifecycle.State.STARTED) {
+            serverViewModel.autoConnectActions.collect { action ->
+                when (action) {
+                    is MainAction.RequestConnection -> {
+                        if (pendingServerId == null) requestPermissions(action)
+                    }
+                    MainAction.ShowNoResponsiveServers ->
+                        Toast.makeText(context, noResponsiveServersText, Toast.LENGTH_SHORT).show()
+                    else -> Unit
+                }
+            }
+        }
+    }
     MainContent(
         state = state,
         onEvent = { event ->
             when (val action = serverViewModel.onEvent(event = event)) {
-                is MainAction.RequestConnection -> requestPermissions(action.serverId)
+                is MainAction.RequestConnection -> requestPermissions(action)
                 is MainAction.Copy -> copyServerConfig(action.server)
                 is MainAction.RefreshSubscription -> onRefreshSubscription(action.url)
                 is MainAction.DeleteSubscription -> onDeleteSubscription(action.url)
                 MainAction.OpenImport -> onImportClick()
+                MainAction.ShowNoResponsiveServers -> Unit
                 MainAction.ShowEmptyServers -> Toast.makeText(
                     context,
                     emptyServersText,

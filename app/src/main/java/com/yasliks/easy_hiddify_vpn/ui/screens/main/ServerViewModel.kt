@@ -24,6 +24,7 @@ import kotlinx.collections.immutable.persistentListOf
 import kotlinx.collections.immutable.persistentSetOf
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.channels.Channel
+import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.combine
@@ -45,18 +46,30 @@ class ServerViewModel @Inject constructor(
 
     private val startFeedback = Channel<StartVpnResult>(capacity = Channel.BUFFERED)
     internal val startResults = startFeedback.receiveAsFlow()
+    private val autoConnectFeedback = Channel<MainAction>(capacity = Channel.BUFFERED)
+    internal val autoConnectActions = autoConnectFeedback.receiveAsFlow()
+
+    fun requiresVpnPermission(): Boolean = vpn.requiresVpnPermission()
 
     fun startAfterPermission(
         serverId: Int,
         disconnectText: String,
+        manual: Boolean,
     ) {
         viewModelScope.launch {
             val server = serverRepo.getServer(id = serverId) ?: return@launch
-            val result = vpn.start(
-                server = server,
-                disconnectText = disconnectText,
-            )
-            if (result == StartVpnResult.NoSelectedApps) startFeedback.send(result)
+            val result = if (manual) {
+                vpn.startManual(
+                    server = server,
+                    disconnectText = disconnectText,
+                )
+            } else {
+                vpn.start(
+                    server = server,
+                    disconnectText = disconnectText,
+                )
+            }
+            startFeedback.send(result)
         }
     }
 
@@ -103,12 +116,23 @@ class ServerViewModel @Inject constructor(
 
     internal fun onEvent(event: MainEvent): MainAction? {
         when (event) {
-            MainEvent.ToggleVpn -> return toggleVpn()
+            MainEvent.ToggleVpn -> {
+                if (autoSelecting) pingJob?.cancel()
+                return toggleVpn()
+            }
             MainEvent.ToggleLatencyTest -> pingAllServers()
             MainEvent.Import -> return MainAction.OpenImport
             MainEvent.CloseEditor -> closeEditor()
             MainEvent.SaveEditor -> saveEditor()
-            is MainEvent.Connect -> return requestConnection(serverId = event.server.id)
+            is MainEvent.Connect -> {
+                if (autoSelecting) pingJob?.cancel()
+                return requestConnection(
+                    serverId = event.server.id,
+                    manual = true,
+                    canSwitchSameServer = event.server.subscriptionUrlNotNull.isNotEmpty(),
+                )
+            }
+            is MainEvent.ConnectFastest -> connectFastest(subscriptionUrl = event.subscriptionUrl)
             is MainEvent.Edit -> openEditor(server = event.server)
             is MainEvent.Copy -> return MainAction.Copy(server = event.server)
             is MainEvent.Delete -> deleteServer(server = event.server)
@@ -133,12 +157,21 @@ class ServerViewModel @Inject constructor(
         return requestConnection(serverId = selectedId)
     }
 
-    private fun requestConnection(serverId: Int): MainAction? {
+    private fun requestConnection(
+        serverId: Int,
+        manual: Boolean = false,
+        canSwitchSameServer: Boolean = false,
+    ): MainAction? {
         val status = vpn.currentStatus()
         if (status.phase.isTransitioning) return null
-        if (status.connected && serverId == (status.activeServerId ?: state.value.selectedServerId)) return null
+        if (!canSwitchSameServer && status.connected &&
+            serverId == (status.activeServerId ?: state.value.selectedServerId)
+        ) return null
         viewModelScope.launch { preferences.updateSelectedServer { serverId } }
-        return MainAction.RequestConnection(serverId = serverId)
+        return MainAction.RequestConnection(
+            serverId = serverId,
+            manual = manual,
+        )
     }
 
     private fun toggleServerGroup(key: String) {
@@ -193,6 +226,33 @@ class ServerViewModel @Inject constructor(
                 server = server,
                 selectedServerId = state.value.selectedServerId,
             )
+        }
+    }
+
+    private var autoSelecting = false
+
+    private fun connectFastest(subscriptionUrl: String) {
+        if (pingJob?.isCompleted == false || vpn.currentStatus().phase.isTransitioning) return
+        autoSelecting = true
+        pingJob = viewModelScope.launch {
+            isPinging.value = true
+            try {
+                val fastest = measureLatency.fastestInSubscription(subscriptionUrl = subscriptionUrl) { pending ->
+                    pingingServerIds.value = pending
+                }
+                ensureActive()
+                if (fastest == null) {
+                    autoConnectFeedback.send(MainAction.ShowNoResponsiveServers)
+                } else {
+                    requestConnection(
+                        serverId = fastest.id,
+                        manual = true,
+                    )?.let { autoConnectFeedback.send(it) }
+                }
+            } finally {
+                autoSelecting = false
+                isPinging.value = false
+            }
         }
     }
 

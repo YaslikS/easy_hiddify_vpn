@@ -8,11 +8,13 @@ fun SettingSwitchItem(
     subtitle: String,
     checked: Boolean,
     onCheckedChange: (Boolean) -> Unit,
+    enabled: Boolean = true,
 ) {
     ToggleListItem(
         title = title,
         subtitle = subtitle,
         checked = checked,
         onCheckedChange = onCheckedChange,
+        enabled = enabled,
     )
 }

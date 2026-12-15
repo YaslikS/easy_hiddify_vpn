@@ -2,6 +2,7 @@ package com.yasliks.easy_hiddify_vpn.ui.screens.apps
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.yasliks.business.apps.AppRoutingMode
 import com.yasliks.business.apps.AppsRepository
 import com.yasliks.easy_hiddify_vpn.ui.screens.apps.model.AppsEvent
 import com.yasliks.easy_hiddify_vpn.ui.screens.apps.model.AppsFilter
@@ -24,14 +25,15 @@ internal class AppsViewModel @Inject constructor(
     private val filter = MutableStateFlow(AppsFilter.ALL)
 
     val state = combine(
-        repository.apps,
+        repository.routingSelection,
         searchQuery,
         filter,
         repository.selectionLocked,
-    ) { list, query, selectedFilter, selectionLocked ->
+    ) { selection, query, selectedFilter, selectionLocked ->
+        val activeFilter = if (selection.mode == AppRoutingMode.ALL) AppsFilter.ALL else selectedFilter
         AppsUiState(
-            apps = list.filter { app ->
-                val matchesFilter = when (selectedFilter) {
+            apps = selection.apps.filter { app ->
+                val matchesFilter = when (activeFilter) {
                     AppsFilter.ALL -> true
                     AppsFilter.ENABLED -> app.isSelected
                     AppsFilter.DISABLED -> !app.isSelected
@@ -40,9 +42,10 @@ internal class AppsViewModel @Inject constructor(
                     app.packageName.contains(query, ignoreCase = true))
             }.toImmutableList(),
             searchQuery = query,
-            filter = selectedFilter,
-            allSelected = list.isNotEmpty() && list.all { it.isSelected },
+            filter = activeFilter,
+            allSelected = selection.apps.isNotEmpty() && selection.apps.all { it.isSelected },
             selectionLocked = selectionLocked,
+            routingMode = selection.mode,
         )
     }.stateIn(
         scope = viewModelScope,
@@ -56,8 +59,14 @@ internal class AppsViewModel @Inject constructor(
         when (event) {
             is AppsEvent.Search -> searchQuery.value = event.query
             is AppsEvent.Filter -> filter.value = event.filter
-            is AppsEvent.ToggleApp -> viewModelScope.launch { repository.toggleApp(id = event.id) }
-            AppsEvent.ToggleAll -> viewModelScope.launch { repository.toggleAll() }
+            is AppsEvent.ToggleApp -> viewModelScope.launch {
+                repository.toggleApp(
+                    id = event.id,
+                    mode = event.mode,
+                )
+            }
+            is AppsEvent.SetRoutingMode -> viewModelScope.launch { repository.setRoutingMode(mode = event.mode) }
+            is AppsEvent.ToggleAll -> viewModelScope.launch { repository.toggleAll(mode = event.mode) }
         }
     }
 }

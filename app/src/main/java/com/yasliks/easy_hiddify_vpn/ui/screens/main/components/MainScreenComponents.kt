@@ -209,6 +209,8 @@ internal fun ServersListSection(
     collapsedGroups: ImmutableSet<String>,
     onToggleGroup: (String) -> Unit,
     onRefreshSubscription: (String) -> Unit,
+    onConnectFastest: (String) -> Unit,
+    canConnectFastest: Boolean,
     onDeleteSubscription: (String) -> Unit,
     pingingServerIds: ImmutableSet<Int>,
     effectiveSelectedId: Int,
@@ -281,6 +283,8 @@ internal fun ServersListSection(
                             isConnected = isConnected,
                             onToggle = { onToggleGroup(groupKey) },
                             onRefresh = { onRefreshSubscription(url) },
+                            onAutoSelect = if (url.isNotEmpty()) ({ onConnectFastest(url) }) else null,
+                            autoSelectEnabled = canConnectFastest,
                         )
                     }
                 }
@@ -336,6 +340,8 @@ private fun ServerGroupHeader(
     isConnected: Boolean,
     onToggle: () -> Unit,
     onRefresh: () -> Unit,
+    onAutoSelect: (() -> Unit)?,
+    autoSelectEnabled: Boolean,
 ) {
     val arrowRotation by animateFloatAsState(
         targetValue = if (expanded) 180f else 0f,
@@ -387,6 +393,17 @@ private fun ServerGroupHeader(
                         Text(text = stringResource(id = R.string.import_refresh))
                     }
                 }
+            }
+        }
+        if (onAutoSelect != null) {
+            IconButton(
+                onClick = onAutoSelect,
+                enabled = autoSelectEnabled,
+            ) {
+                Icon(
+                    imageVector = Icons.Default.Speed,
+                    contentDescription = stringResource(id = R.string.auto_select_server),
+                )
             }
         }
         Icon(

@@ -12,7 +12,15 @@ interface SettingsRepository {
     )
 
     fun normalizeDns(input: String): String?
-    fun setDnsServer(value: String)
+    fun setDns(settings: DnsSettings)
+    fun setTunnelIpMode(mode: TunnelIpMode)
+    fun setTunStack(stack: TunStack)
+    fun setProxyOptions(options: ProxyOptions)
+    fun setServiceMode(mode: ServiceMode)
+    fun setTlsFragmentation(settings: TlsFragmentation)
+    fun setTlsPadding(settings: TlsPadding)
+    suspend fun setBalancerStrategy(strategy: BalancerStrategy)
+    suspend fun setDefaultProxyMode(mode: DefaultProxyMode)
     fun setMtu(value: Int)
     fun setCustomDirectDomains(value: String)
     fun setLogLevel(value: String)

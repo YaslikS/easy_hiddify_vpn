@@ -5,6 +5,8 @@ import kotlinx.coroutines.sync.Mutex
 class QuickConnect(private val vpn: VpnConnection) {
     private val commandLock = Mutex()
 
+    fun requiresVpnPermission(): Boolean = vpn.requiresVpnPermission()
+
     suspend operator fun invoke(
         disconnectText: String,
         hasPermissions: () -> Boolean,

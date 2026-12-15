@@ -124,7 +124,7 @@ class VpnTileService : TileService() {
         serviceScope.launch {
             when (val action = quickConnect(
                 disconnectText = getString(R.string.push_button_text),
-                hasPermissions = { hasVpnStartPermissions() },
+                hasPermissions = { hasVpnStartPermissions(requiresVpnPermission = quickConnect.requiresVpnPermission()) },
             )) {
                 QuickConnectResult.PermissionRequired -> openMainActivity(reason = AppPrefs.PERMISSION)
                 is QuickConnectResult.StartAttempt -> {

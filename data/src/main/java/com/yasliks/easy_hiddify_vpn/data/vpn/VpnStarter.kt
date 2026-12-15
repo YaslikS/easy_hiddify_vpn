@@ -3,10 +3,14 @@ package com.yasliks.easy_hiddify_vpn.data.vpn
 import androidx.datastore.core.DataStore
 import com.yas.database.repo.ServerRepo
 import com.yasliks.business.apps.AppSelectionGate
+import com.yasliks.business.apps.AppRoutingMode
 import com.yasliks.business.vpn.StartVpnResult
 import com.yasliks.database.data.SettingsData
 import com.yasliks.easy_hiddify_vpn.data.apps.InstalledAppsSync
+import com.yasliks.easy_hiddify_vpn.data.apps.routingMode
 import com.yasliks.hiddify_library_lib.EasyHiddify
+import com.yasliks.hiddify_library_lib.model.AppRoutingMode as SdkAppRoutingMode
+import com.yasliks.hiddify_library_lib.model.BalancerStrategy
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.first
@@ -45,13 +49,24 @@ internal class VpnStarter @Inject constructor(
         serverName: String,
         serverId: Int,
         disconnectText: String,
+        allowSubscriptionAuto: Boolean = true,
     ): StartVpnResult {
         if (!startLock.tryLock()) return StartVpnResult.Busy
         try {
             return selectionGate.withStableSelection {
                 if (hiddify.state.connectionState.value.isTransitioning) return@withStableSelection StartVpnResult.Busy
-                val selectedPackages = installedApps.selectedPackages()
-                if (selectedPackages.isEmpty()) {
+                val stored = settings.data.first()
+                val proxyOnly = hiddify.settings.proxyOnly.value
+                if (proxyOnly && config.trimStart().startsWith(char = '{')) {
+                    return@withStableSelection StartVpnResult.ProxyModeRequiresServerLink
+                }
+                val mode = if (proxyOnly) AppRoutingMode.ALL else stored.routingMode()
+                val selectedPackages = when (mode) {
+                    AppRoutingMode.ALL -> emptyList()
+                    AppRoutingMode.ONLY_SELECTED -> installedApps.selectedPackages()
+                    AppRoutingMode.BYPASS_SELECTED -> stored.bypassedAppPackagesList
+                }
+                if (mode == AppRoutingMode.ONLY_SELECTED && selectedPackages.isEmpty()) {
                     return@withStableSelection StartVpnResult.NoSelectedApps
                 }
                 try {
@@ -59,13 +74,37 @@ internal class VpnStarter @Inject constructor(
                         if (hiddify.state.connectionState.value.isTransitioning) {
                             return@withContext StartVpnResult.Busy
                         }
-                        hiddify.startVpn(
+                        val subscriptionUrl = if (allowSubscriptionAuto && !stored.disableSubscriptionAutoConnect &&
+                            !config.trimStart().startsWith(char = '{')
+                        ) {
+                            serverRepo.getServer(id = serverId)?.subscriptionUrl
+                        } else {
+                            null
+                        }
+                        hiddify.startVpnWithSubscriptionRouting(
                             configStr = config,
                             serverName = serverName,
                             serverId = serverId,
                             appsList = selectedPackages,
-                            isEnabledApps = true,
+                            appRoutingMode = when (mode) {
+                                AppRoutingMode.ALL -> SdkAppRoutingMode.ALL
+                                AppRoutingMode.ONLY_SELECTED -> SdkAppRoutingMode.ONLY_SELECTED
+                                AppRoutingMode.BYPASS_SELECTED -> SdkAppRoutingMode.BYPASS_SELECTED
+                            },
                             disconnectText = disconnectText,
+                            alternativeConfigs = if (subscriptionUrl.isNullOrBlank()) {
+                                emptyList()
+                            } else {
+                                serverRepo.getBySource(subscriptionUrl = subscriptionUrl)
+                                    .filterNot { it.id == serverId }
+                                    .map { it.config }
+                            },
+                            balancerStrategy = if (stored.subscriptionRoundRobin) {
+                                BalancerStrategy.entries.firstOrNull { it.name == stored.balancerStrategy.name }
+                                    ?: BalancerStrategy.ROUND_ROBIN
+                            } else {
+                                null
+                            },
                         )
                         StartVpnResult.Requested
                     }

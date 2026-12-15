@@ -10,7 +10,9 @@ import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.yasliks.business.apps.AppRoutingMode
 import com.yasliks.easy_hiddify_vpn.R
+import com.yasliks.easy_hiddify_vpn.ui.screens.apps.components.AppRoutingModePicker
 import com.yasliks.easy_hiddify_vpn.uikit.components.ScreenWrapper
 import com.yasliks.easy_hiddify_vpn.uikit.components.TopBar
 import com.yasliks.easy_hiddify_vpn.ui.screens.apps.components.AppsList
@@ -40,12 +42,12 @@ private fun AppsContent(
         title = stringResource(R.string.tunneling),
         showTopBar = !isLandscape,
         actions = {
-            AppsTopBarActions(
-                isConnected = state.selectionLocked,
+            if (state.routingMode != AppRoutingMode.ALL) AppsTopBarActions(
+                isConnected = !state.canEditSelection,
                 isAllSelected = state.allSelected,
                 appsFilter = state.filter,
                 onFilterChange = { onEvent(AppsEvent.Filter(filter = it)) },
-                onToggleAll = { onEvent(AppsEvent.ToggleAll) },
+                onToggleAll = { onEvent(AppsEvent.ToggleAll(mode = state.routingMode)) },
             )
         },
     ) { innerPadding ->
@@ -59,14 +61,19 @@ private fun AppsContent(
                     TopBar(
                         title = stringResource(R.string.tunneling),
                         actions = {
-                            AppsTopBarActions(
-                                isConnected = state.selectionLocked,
+                            if (state.routingMode != AppRoutingMode.ALL) AppsTopBarActions(
+                                isConnected = !state.canEditSelection,
                                 isAllSelected = state.allSelected,
                                 appsFilter = state.filter,
                                 onFilterChange = { onEvent(AppsEvent.Filter(filter = it)) },
-                                onToggleAll = { onEvent(AppsEvent.ToggleAll) },
+                                onToggleAll = { onEvent(AppsEvent.ToggleAll(mode = state.routingMode)) },
                             )
                         },
+                    )
+                    AppRoutingModePicker(
+                        mode = state.routingMode,
+                        enabled = !state.selectionLocked && state.apps != null,
+                        onModeChange = { onEvent(AppsEvent.SetRoutingMode(mode = it)) },
                     )
                     AppsSearchField(
                         searchQuery = state.searchQuery,
@@ -77,8 +84,15 @@ private fun AppsContent(
 
                 AppsList(
                     apps = state.apps,
-                    isConnected = state.selectionLocked,
-                    onAppClick = { onEvent(AppsEvent.ToggleApp(id = it.id)) },
+                    isConnected = !state.canEditSelection,
+                    onAppClick = {
+                        onEvent(
+                            AppsEvent.ToggleApp(
+                                id = it.id,
+                                mode = state.routingMode,
+                            ),
+                        )
+                    },
                     modifier = Modifier
                         .weight(.6f)
                         .statusBarsPadding()
@@ -86,15 +100,27 @@ private fun AppsContent(
             }
         } else {
             Column(modifier = Modifier.fillMaxSize()) {
+                Spacer(modifier = Modifier.height(innerPadding.calculateTopPadding()))
+                AppRoutingModePicker(
+                    mode = state.routingMode,
+                    enabled = !state.selectionLocked && state.apps != null,
+                    onModeChange = { onEvent(AppsEvent.SetRoutingMode(mode = it)) },
+                )
                 AppsSearchField(
                     searchQuery = state.searchQuery,
                     onQueryChange = { onEvent(AppsEvent.Search(query = it)) },
-                    modifier = Modifier.padding(top = innerPadding.calculateTopPadding())
                 )
                 AppsList(
                     apps = state.apps,
-                    isConnected = state.selectionLocked,
-                    onAppClick = { onEvent(AppsEvent.ToggleApp(id = it.id)) },
+                    isConnected = !state.canEditSelection,
+                    onAppClick = {
+                        onEvent(
+                            AppsEvent.ToggleApp(
+                                id = it.id,
+                                mode = state.routingMode,
+                            ),
+                        )
+                    },
                     modifier = Modifier.weight(1f, fill = false)
                 )
             }

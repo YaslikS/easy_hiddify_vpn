@@ -7,8 +7,8 @@ import android.net.VpnService
 import android.os.Build
 import androidx.core.content.ContextCompat
 
-internal fun Context.hasVpnStartPermissions(): Boolean =
-    VpnService.prepare(this) == null &&
+internal fun Context.hasVpnStartPermissions(requiresVpnPermission: Boolean): Boolean =
+    (!requiresVpnPermission || VpnService.prepare(this) == null) &&
         (Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU ||
             ContextCompat.checkSelfPermission(
                 this,
