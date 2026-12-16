@@ -25,7 +25,7 @@ dependencyResolutionManagement {
     }
 }
 
-rootProject.name = "easy_hiddify_vpn"
+rootProject.name = "easy_vpn"
 include(":app")
 include(":easy_hiddify_lib")
 include(":database")
