@@ -52,7 +52,7 @@ internal class SdkVpnConnection @Inject constructor(
             activeServerId = sdkState.activeServerId.value,
             activeServerName = sdkState.activeServerName.value,
         ),
-        singBox = singBox.status.value,
+        singBox = singBox.currentStatus(),
         singBoxSelected = core.core.value.isSingBox,
     )
 
