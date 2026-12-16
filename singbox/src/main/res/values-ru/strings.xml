@@ -1,5 +1,0 @@
-<resources>
-    <string name="singbox_notification_channel">VPN sing-box</string>
-    <string name="singbox_notification_title">VPN sing-box</string>
-    <string name="singbox_disconnect">Отключить</string>
-</resources>
